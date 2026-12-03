@@ -2538,7 +2538,7 @@ new file mode 100644
 +
 +		pp->eqd        = new_eqd;
 +		pp->ops->set_eqd_o4(pp->hw_priv, byte_delay, bit_delay);
-+		pp->ops->enable_us_fec(pp->hw_priv);
++		/* HM2004 micro-OLT has no US-FEC decoder: keep upstream FEC off. */
 +		ploam_set_state(pp, GPON_O5_OPERATION);
 +	} else {
 +		/* O5: incremental EqD adjustment via hardware */
