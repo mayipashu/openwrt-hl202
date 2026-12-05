@@ -1,0 +1,179 @@
+diff --git a/net/xpon/omci/Makefile b/net/xpon/omci/Makefile
+index 3886d7d..4bc81d8 100644
+--- a/net/xpon/omci/Makefile
++++ b/net/xpon/omci/Makefile
+@@ -1,5 +1,5 @@
+ # SPDX-License-Identifier: GPL-2.0-only
+ obj-$(CONFIG_XPON_OMCI) += omci.o
+-omci-y := core.o access.o agent.o services.o me.o wire.o identity.o profiles.o sysfs.o
++omci-y := core.o access.o agent.o services.o me.o wire.o identity.o profiles.o sysfs.o fttr_mailbox.o
+ omci-$(CONFIG_XPON_OMCI_KUNIT_TEST) += services_test.o
+ omci-$(CONFIG_XPON_OMCI_ACCESS_KUNIT_TEST) += access_test.o
+diff --git a/net/xpon/omci/agent.c b/net/xpon/omci/agent.c
+index eb580de..d9699d2 100644
+--- a/net/xpon/omci/agent.c
++++ b/net/xpon/omci/agent.c
+@@ -21,6 +21,7 @@
+ #include <linux/slab.h>
+ #include <linux/string.h>
+ #include <linux/time64.h>
++#include <linux/timekeeping.h>
+ #include <linux/unaligned.h>
+ #include <net/netlink.h>
+ #include <net/xpon.h>
+@@ -1942,6 +1943,9 @@ void omci_agent_cleanup(struct omci_device *odev)
+ 	mutex_lock(&agent->lock);
+ 	omci_agent_reset_duplicate_locked(agent);
+ 	omci_agent_reset_table_snapshot_locked(agent);
++	fttr_mailbox_reset(&agent->fttr);
++	agent->fttr_enabled = false;
++	agent->fttr_epoch++;
+ 	omci_agent_clear_services_locked(odev);
+ 	xa_for_each(&agent->mib, index, object) {
+ 		xa_erase(&agent->mib, index);
+@@ -2632,6 +2636,8 @@ static int omci_agent_mib_reset_locked(struct omci_device *odev, bool all,
+ 		olt = *stored;
+ 
+ 	omci_agent_reset_table_snapshot_locked(agent);
++	fttr_mailbox_reset(&agent->fttr);
++	agent->fttr_epoch++;
+ 	reset_ret = omci_agent_clear_services_locked(odev);
+ 
+ 	if (all) {
+@@ -4069,6 +4075,14 @@ static void omci_agent_log_wire(struct omci_device *odev, const char *direction,
+ 	bool response;
+ 	u8 action;
+ 
++	/* The private mailbox can carry credentials, including in malformed PDUs. */
++	if (data && len >= 6 &&
++	    get_unaligned_be16((const u8 *)data + 4) == FTTR_ME_CLASS) {
++		dev_dbg(odev->parent, "OMCI %s private mailbox PDU redacted\n",
++			direction);
++		return;
++	}
++
+ 	if (omci_wire_decode(data, len, &request)) {
+ 		dev_warn(odev->parent, "OMCI %s invalid PDU: %*phN\n",
+ 			 direction, (int)len, data);
+@@ -4321,6 +4335,53 @@ static int omci_agent_build_response_locked(
+ 	*profile_changed = false;
+ 	*content_len = 1;
+ 
++	/* Private diagnostics never enter permissive/fake MIB handling. */
++	if (class_id == FTTR_ME_CLASS) {
++		u64 now = ktime_get_boottime_seconds();
++
++		fttr_mailbox_expire_lease(&agent->fttr, &agent->fttr_enabled,
++					  &agent->fttr_epoch,
++					  agent->fttr_last_poll, now);
++		if (fttr_mailbox_expire(&agent->fttr, now))
++			agent->fttr_epoch++;
++		if (!agent->fttr_enabled ||
++		    request->device_id != OMCI_BASELINE_DEV_ID)
++			result = OMCI_RESULT_UNKNOWN_ME;
++		else if (entity_id != FTTR_ME_INSTANCE)
++			result = OMCI_RESULT_UNKNOWN_INSTANCE;
++		else if (request->payload_len < 2)
++			result = OMCI_RESULT_PARAMETER_ERROR;
++		else if (action == OMCI_MSG_TYPE_GET &&
++			 get_unaligned_be16(request->payload) == FTTR_STATUS_MASK &&
++			 capacity >= 32) {
++			content[0] = OMCI_RESULT_SUCCESS;
++			put_unaligned_be16(FTTR_STATUS_MASK, content + 1);
++			fttr_mailbox_status(&agent->fttr, content + 3);
++			*content_len = 32;
++			return 0;
++		} else if (action == OMCI_MSG_TYPE_SET &&
++			   request->payload_len >= 32 && capacity >= 5 &&
++			   get_unaligned_be16(request->payload) == FTTR_COMMAND_MASK) {
++			ret = fttr_mailbox_command(&agent->fttr,
++						   request->payload + 2);
++			if (!ret)
++				fttr_mailbox_touch(&agent->fttr, now);
++			result = ret == -EBUSY ? OMCI_RESULT_DEVICE_BUSY :
++				 ret ? OMCI_RESULT_PARAMETER_ERROR :
++				       OMCI_RESULT_SUCCESS;
++			content[0] = result;
++			put_unaligned_be16(0, content + 1);
++			put_unaligned_be16(result ? FTTR_COMMAND_MASK : 0,
++					   content + 3);
++			*content_len = 5;
++			return 0;
++		} else {
++			result = OMCI_RESULT_NOT_SUPPORTED;
++		}
++		content[0] = result;
++		return 0;
++	}
++
+ 	switch (action) {
+ 	case OMCI_MSG_TYPE_CREATE:
+ 		result = omci_agent_create_locked(odev, class_id, entity_id,
+@@ -4538,7 +4599,8 @@ void omci_agent_receive(struct omci_device *odev, const struct sk_buff *skb)
+ 		goto out;
+ 	}
+ 
+-	if (agent->last_request && agent->last_response &&
++	if (request.class_id != FTTR_ME_CLASS &&
++	    agent->last_request && agent->last_response &&
+ 	    agent->last_request_hash == request_hash &&
+ 	    agent->last_request->len == skb->len &&
+ 	    !memcmp(agent->last_request->data, skb->data, skb->len)) {
+@@ -4559,8 +4621,9 @@ void omci_agent_receive(struct omci_device *odev, const struct sk_buff *skb)
+ 			mutex_unlock(&agent->lock);
+ 			goto out;
+ 		}
+-		omci_agent_cache_exchange_locked(agent, skb, response,
+-						 response_len, fake);
++		if (request.class_id != FTTR_ME_CLASS)
++			omci_agent_cache_exchange_locked(agent, skb, response,
++							 response_len, fake);
+ 	}
+ 	mutex_unlock(&agent->lock);
+ 
+@@ -4654,6 +4717,8 @@ void omci_agent_channel_changed(struct omci_device *odev, bool valid)
+ 	agent->operational = false;
+ 	omci_agent_reset_duplicate_locked(agent);
+ 	omci_agent_reset_table_snapshot_locked(agent);
++	fttr_mailbox_reset(&agent->fttr);
++	agent->fttr_epoch++;
+ 	agent->upload_index = 0;
+ 	if (!valid) {
+ 		agent->alarm_sequence = 0;
+diff --git a/net/xpon/omci/internal.h b/net/xpon/omci/internal.h
+index 3b111d2..f2ceb41 100644
+--- a/net/xpon/omci/internal.h
++++ b/net/xpon/omci/internal.h
+@@ -98,9 +98,15 @@ struct omci_agent_config {
+ 	u8 reboot_source;
+ };
+ 
++#include "fttr_mailbox.h"
++
+ struct omci_agent {
+ 	/* Serializes configuration, MIB and transaction state. */
+ 	struct mutex lock;
++	struct fttr_mailbox fttr;
++	bool fttr_enabled;
++	u64 fttr_epoch;
++	u64 fttr_last_poll;
+ 	struct xarray mib;
+ 	struct xarray services;
+ 	struct omci_agent_config config;
+diff --git a/net/xpon/omci/sysfs.c b/net/xpon/omci/sysfs.c
+index 62c9590..77a85f4 100644
+--- a/net/xpon/omci/sysfs.c
++++ b/net/xpon/omci/sysfs.c
+@@ -662,7 +662,12 @@ static ssize_t olt_version_show(struct device *dev,
+ }
+ static DEVICE_ATTR_RO(olt_version);
+ 
++#include "fttr_sysfs.h"
++
+ static struct attribute *omci_attrs[] = {
++	&dev_attr_fttr_enable.attr,
++	&dev_attr_fttr_request.attr,
++	&dev_attr_fttr_response.attr,
+ 	&dev_attr_dev_id.attr,
+ 	&dev_attr_ifindex.attr,
+ 	&dev_attr_onu_id.attr,
