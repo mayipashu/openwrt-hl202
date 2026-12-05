@@ -84,6 +84,9 @@
 
 &xpon {
 	status = "okay";
+	/* 固定为 GPON：本设备只做 GPON 注册，不启用 EPON（驱动仅接受
+	 * "gpon"/"epon" 两个值，未设置时默认 GPON；这里显式声明以便排查）。 */
+	airoha,pon-mode = "gpon";
 	/* Factory OMCI vendor id, with the GPON serial/password coming from
 	 * the reservearea nvmem cells above. */
 	omci-vendor-id = "H3CT";
