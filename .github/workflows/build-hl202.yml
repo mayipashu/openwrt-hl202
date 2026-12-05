@@ -9,7 +9,7 @@ on:
         default: true
 
 permissions:
-  contents: read
+  contents: write
   actions: write
 
 jobs:
@@ -150,3 +150,38 @@ jobs:
             bin/targets/airoha/en7523/*.manifest
             build.log
           if-no-files-found: ignore
+
+      # ------------------------------------------------------------------
+      # 自动发布：编译成功即发布到 Releases（tag 形如 hl202-20261205-<sha7>）。
+      # 之前的 workflow 只上传 artifact，不会创建 Release，所以看不到固件。
+      # ------------------------------------------------------------------
+      - name: Publish firmware to GitHub Releases
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -e
+          tag="hl202-$(date -u +%Y%m%d)-${SHA:0:7}"
+          imgdir=bin/targets/airoha/en7523
+          if ! ls "$imgdir"/sysupgrade.itb "$imgdir"/*.bin >/dev/null 2>&1; then
+            echo "::warning::没有找到固件产物，跳过发布"
+            exit 0
+          fi
+          ( cd "$imgdir" && sha256sum *.itb *.bin *.manifest > SHA256SUMS 2>/dev/null || true )
+          notes="HL202-DU-C 自动构建
+          - 分支: ${GITHUB_REF_NAME}
+          - 提交: ${SHA:0:12}
+          - 目标: airoha/en7523 (H3C HL202-DU-C, ARMv7 Cortex-A7)
+          - 含: tinc / Lucky / frp / FileBrowser / EasyTier / Samba4，LuCI 默认中文"
+          # 已存在则先删草稿，再创建；失败则沿用已有 release 追加资产
+          if gh release view "$tag" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$tag" "$imgdir"/*.itb "$imgdir"/*.bin "$imgdir"/SHA256SUMS --repo "$REPO" --clobber
+          else
+            gh release create "$tag" --repo "$REPO" --target "$SHA" \
+              --title "HL202-DU-C $tag" --notes "$notes" \
+              "$imgdir"/*.itb "$imgdir"/*.bin "$imgdir"/SHA256SUMS
+            gh release edit "$tag" --repo "$REPO" --draft=false --prerelease=false --latest
+          fi
+          echo "已发布: https://github.com/$REPO/releases/tag/$tag"
