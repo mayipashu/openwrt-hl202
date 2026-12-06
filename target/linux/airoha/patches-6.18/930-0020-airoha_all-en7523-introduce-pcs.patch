@@ -216,7 +216,7 @@ diff --git a/drivers/net/pcs/airoha/pcs-en7523.c b/drivers/net/pcs/airoha/pcs-en
 new file mode 100644
 --- /dev/null
 +++ b/drivers/net/pcs/airoha/pcs-en7523.c
-@@ -0,0 +1,651 @@
+@@ -0,0 +1,679 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * Airoha EN7523 SGMII/HSGMII PCS driver
@@ -254,6 +254,13 @@ new file mode 100644
 +#define EN7523_SCU_SSR3_PON_SGMII		FIELD_PREP_CONST(EN7523_SCU_SSR3_PON_MODE, 0x2)
 +
 +#define EN7523_WAN_CONF_SGMII			0xe0000010
++
++/* HSGMII I/O mux. The vendor boot script programs this before the PHY is
++ * taken out of reset, describing it as "enable hsgmii MDIO mode"; without it
++ * the USB0 HSGMII lane does not come up at full rate.
++ */
++#define EN7523_SCU_IOMUX_CTRL_3			0x218
++#define EN7523_SCU_IOMUX_CTRL_3_HSGMII_MDIO	BIT(13)
 +
 +enum en7523_pcs_type {
 +	EN7523_PCS_PON,
@@ -738,6 +745,27 @@ new file mode 100644
 +	if (IS_ERR(priv->scu))
 +		return dev_err_probe(dev, PTR_ERR(priv->scu),
 +				     "failed to get SCU regmap\n");
++
++	/* Select the HSGMII I/O mux before the lane is reset, matching the
++	 * vendor bring-up order. Only bit 13 is touched so the xPON I/O mux
++	 * bit programmed by the PON PHY driver is preserved.
++	 */
++	if (data->type == EN7523_PCS_USB) {
++		u32 mux;
++
++		ret = regmap_update_bits(priv->scu, EN7523_SCU_IOMUX_CTRL_3,
++					 EN7523_SCU_IOMUX_CTRL_3_HSGMII_MDIO,
++					 EN7523_SCU_IOMUX_CTRL_3_HSGMII_MDIO);
++		if (ret)
++			return dev_err_probe(dev, ret,
++					     "failed to select HSGMII I/O mux\n");
++
++		if (!regmap_read(priv->scu, EN7523_SCU_IOMUX_CTRL_3, &mux))
++			dev_info(dev, "SCU IOMUX_CTRL_3 = %#010x (HSGMII mux %s)\n",
++				 mux,
++				 mux & EN7523_SCU_IOMUX_CTRL_3_HSGMII_MDIO ?
++					"set" : "clear");
++	}
 +
 +	priv->rsts[0].id = "mac";
 +	priv->rsts[1].id = "phy";
