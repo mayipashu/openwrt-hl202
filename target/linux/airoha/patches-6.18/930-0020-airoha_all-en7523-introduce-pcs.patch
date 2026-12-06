@@ -216,7 +216,7 @@ diff --git a/drivers/net/pcs/airoha/pcs-en7523.c b/drivers/net/pcs/airoha/pcs-en
 new file mode 100644
 --- /dev/null
 +++ b/drivers/net/pcs/airoha/pcs-en7523.c
-@@ -0,0 +1,679 @@
+@@ -0,0 +1,688 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * Airoha EN7523 SGMII/HSGMII PCS driver
@@ -751,17 +751,26 @@ new file mode 100644
 +	 * bit programmed by the PON PHY driver is preserved.
 +	 */
 +	if (data->type == EN7523_PCS_USB) {
++		struct regmap *chip_scu;
 +		u32 mux;
 +
-+		ret = regmap_update_bits(priv->scu, EN7523_SCU_IOMUX_CTRL_3,
++		/* IOMUX_CTRL_3 lives in the chip SCU block, not in the NP-SCU
++		 * that "airoha,scu" points at.
++		 */
++		chip_scu = syscon_regmap_lookup_by_compatible("airoha,chip-scu");
++		if (IS_ERR(chip_scu))
++			return dev_err_probe(dev, PTR_ERR(chip_scu),
++					     "failed to get chip SCU regmap\n");
++
++		ret = regmap_update_bits(chip_scu, EN7523_SCU_IOMUX_CTRL_3,
 +					 EN7523_SCU_IOMUX_CTRL_3_HSGMII_MDIO,
 +					 EN7523_SCU_IOMUX_CTRL_3_HSGMII_MDIO);
 +		if (ret)
 +			return dev_err_probe(dev, ret,
 +					     "failed to select HSGMII I/O mux\n");
 +
-+		if (!regmap_read(priv->scu, EN7523_SCU_IOMUX_CTRL_3, &mux))
-+			dev_info(dev, "SCU IOMUX_CTRL_3 = %#010x (HSGMII mux %s)\n",
++		if (!regmap_read(chip_scu, EN7523_SCU_IOMUX_CTRL_3, &mux))
++			dev_info(dev, "chip SCU IOMUX_CTRL_3 = %#010x (HSGMII mux %s)\n",
 +				 mux,
 +				 mux & EN7523_SCU_IOMUX_CTRL_3_HSGMII_MDIO ?
 +					"set" : "clear");
