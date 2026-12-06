@@ -93,10 +93,15 @@ return view.extend({
 		o.description = '通常为 4 位厂商 ID + 8 位十六进制；留空使用 factory 分区值。' +
 			'EPON 模式下不使用该字段（EPON 以 LLID/MAC 注册）。';
 
-		o = s.taboption('auth', form.Value, 'password', 'SLID / GPON 密码');
+		o = s.taboption('auth', form.Value, 'password', 'GPON 认证密码');
 		o.password = true;
 		o.datatype = 'maxlength(32)';
-		o.description = '运营商下发的 LOID/SLID 或 GPON 认证密码，留空使用 factory 分区值。';
+		o.description = '标准 GPON 密码（PLOAM Password），由驱动在注册时发送 3 次。' +
+			'填 10 个 ASCII 字符（如 8 位数字 + 2 位字母，移动常见格式）；' +
+			'也可填 20 位十六进制或加 <code>hex:</code> 前缀按字节写入。' +
+			'不足 10 字节会补零；留空使用 factory 分区值。<br />' +
+			'注意：本固件只实现标准 PLOAM 密码认证，<strong>不支持 LOID</strong>。' +
+			'若运营商用 LOID 注册，需要 OMCI 厂商私有 ME，当前驱动没有该通道。';
 
 		o = s.taboption('auth', form.Value, 'equipment_id', '设备 ID (Equipment ID)');
 		o.datatype = 'maxlength(20)';
