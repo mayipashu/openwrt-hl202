@@ -5,12 +5,15 @@
 'require xpon.rpc as xpon';
 
 /*
- * 简化版 PON 设置页：只处理 GPON。
+ * PON 设置页：只覆盖 GPON 与 EPON 两种线路模式。
  *
- * 背景：EN7523 的 GPON/EPON 模式由设备树属性 airoha,pon-mode 在驱动
- * probe 时决定，运行期不可切换；本固件已在 DTS 中固定为 "gpon"。
- * 因此这里不再提供 EPON / XGS-PON / 10G-EPON 选项，只保留 GPON 注册
- * 与 OMCI 必需的参数，其余冷门开关收进「高级」。
+ * 背景：EN7523 的线路模式由设备树属性 airoha,pon-mode 在驱动 probe 时
+ * 决定（驱动同时提供 gpon 与 epon 两套 match data），运行期不可切换，
+ * 因此本页把模式作为只读信息呈现，只配置该模式真正需要的参数。
+ *
+ * 两种模式的管理通道不同：
+ *   GPON -> OMCI（本页「OMCI」分页）
+ *   EPON -> OAM/MPCP，由内核处理，没有 OMCI 实体
  */
 
 return view.extend({
@@ -25,17 +28,22 @@ return view.extend({
 		var state = data[1];
 		var m, s, o;
 
+		var modeNames = { 'gpon': 'GPON', 'epon': 'EPON' };
+		var currentMode = state && state.mode_name ? state.mode_name : null;
+		var modeText = modeNames[currentMode] || null;
+
 		m = new form.Map('xpon', 'PON 设置',
-			'本页只配置 GPON 线路。线路模式由设备树固定为 GPON，' +
-			'本固件不启用 EPON。ONU 的 SN / 密码由设备 factory 分区提供，' +
-			'留空即沿用硬件值；填写则覆盖。');
+			'本固件支持 GPON 与 EPON 两种线路模式，不包含 XGS-PON / 10G-EPON 等其它模式。' +
+			'线路模式由固件设备树在启动时固定，运行期不可切换。' +
+			'ONU 的 SN / 密码由设备 factory 分区提供，留空即沿用硬件值；填写则覆盖。');
 
 		/* 线路概况直接写进页面说明，避免用 DummyValue 往 UCI 里写只读字段。 */
 		var regNames = [ '下线', '发现中', '注册中', '运行中' ];
 		var info;
 		if (state) {
-			info = '当前线路：' + (state.netdev || '未知') + ' · GPON · 注册状态：' +
-				(regNames[state.registration] || '未知');
+			info = '当前线路：' + (state.netdev || '未知') +
+				' · 模式：' + (modeText || '未知') +
+				' · 注册状态：' + (regNames[state.registration] || '未知');
 		}
 		else {
 			info = '未检测到运行中的 xPON 设备';
@@ -43,19 +51,47 @@ return view.extend({
 		m.description = info + '<br />' + m.description;
 
 		/* ---------------- 主要配置（分页） ---------------- */
-		s = m.section(form.NamedSection, 'main', 'agent', 'GPON 参数');
+		s = m.section(form.NamedSection, 'main', 'agent', '线路参数');
 		s.anonymous = true;
 		s.addremove = false;
+		s.tab('mode', '线路模式');
 		s.tab('auth', '注册认证');
 		s.tab('identity', 'ONU 身份');
 		s.tab('omci', 'OMCI');
 		s.tab('advanced', '高级');
 
+		/* --- 线路模式（只读：模式由设备树固定） --- */
+		o = s.taboption('mode', form.DummyValue, '_line_mode', '当前线路模式');
+		o.rawhtml = true;
+		o.cfgvalue = function() {
+			if (!state)
+				return _('未检测到运行中的 xPON 设备');
+			return '<strong>' + (modeText || _('未知')) + '</strong>';
+		};
+
+		o = s.taboption('mode', form.DummyValue, '_line_modes', '本固件支持的线路模式');
+		o.rawhtml = true;
+		o.cfgvalue = function() {
+			return [
+				'<strong>GPON</strong>：管理通道为 OMCI，使用本页「OMCI」分页的参数。',
+				'<strong>EPON</strong>：管理通道为 OAM/MPCP，由内核处理，没有 OMCI 实体。'
+			].join('<br />');
+		};
+
+		o = s.taboption('mode', form.DummyValue, '_line_mode_note', '切换线路模式');
+		o.rawhtml = true;
+		o.cfgvalue = function() {
+			return '线路模式由设备树属性 <code>airoha,pon-mode</code> 在驱动 probe 时决定，' +
+				'运行期无法切换：切换需要按目标模式重新构建设备树并重启。' +
+				'因此这里只做展示，不提供会被忽略的写入项。';
+		};
+
 		/* --- 注册认证 --- */
 		o = s.taboption('auth', form.Value, 'serial', 'GPON 序列号 (SN)');
 		o.datatype = 'maxlength(32)';
 		o.placeholder = 'H3CT12345678';
-		o.description = '通常为 4 位厂商 ID + 8 位十六进制；留空使用 factory 分区值。';
+		o.description = '通常为 4 位厂商 ID + 8 位十六进制；留空使用 factory 分区值。' +
+			'EPON 模式下不使用该字段（EPON 以 LLID/MAC 注册）。';
 
 		o = s.taboption('auth', form.Value, 'password', 'SLID / GPON 密码');
 		o.password = true;

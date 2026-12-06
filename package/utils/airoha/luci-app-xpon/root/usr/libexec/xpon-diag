@@ -1,0 +1,115 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# xPON diagnostic helper for luci-app-xpon.
+#
+#   xpon-diag collect [netdev]   write /tmp/xpon-diag.tar.gz, print its path
+#   xpon-diag restart [netdev]   cycle the PON netdev and re-apply agent config
+#
+# The bundle deliberately stays in /tmp: it can contain registration identity
+# and OLT details, so it is never persisted to flash.
+
+set -u
+
+BUNDLE=/tmp/xpon-diag.tar.gz
+DIR=/tmp/xpon-diag.$$
+
+cleanup() {
+	rm -rf "$DIR"
+}
+trap cleanup EXIT HUP INT TERM
+
+default_netdev() {
+	for path in /sys/class/net/*; do
+		case "${path##*/}" in
+			pon[0-9]*) echo "${path##*/}"; return 0 ;;
+		esac
+	done
+	echo pon0
+}
+
+do_collect() {
+	netdev="$1"
+
+	rm -rf "$DIR"
+	mkdir -p "$DIR" || exit 1
+
+	{
+		echo '== uptime =='
+		cat /proc/uptime
+		echo
+		echo "== link $netdev =="
+		ip -d link show "$netdev" 2>&1
+		echo
+		echo '== ethtool =='
+		ethtool "$netdev" 2>&1
+		echo
+		echo '== counters =='
+		for file in /sys/class/net/"$netdev"/statistics/*; do
+			[ -r "$file" ] || continue
+			echo "${file##*/}=$(cat "$file")"
+		done
+		echo
+		echo '== xponctl family =='
+		xponctl family 2>&1
+		echo
+		echo '== xponctl status =='
+		xponctl status 2>&1
+		echo
+		echo '== xponctl capabilities =='
+		xponctl capabilities 2>&1
+		echo
+		echo '== xponctl links =='
+		xponctl links 2>&1
+		echo
+		echo '== xponctl endpoints =='
+		xponctl endpoints 2>&1
+		echo
+		echo '== xponctl unis =='
+		xponctl unis 2>&1
+		echo
+		echo '== uci xpon =='
+		uci show xpon 2>&1
+		echo
+		echo '== addresses =='
+		ip address show 2>&1
+		echo
+		echo '== routes =='
+		ip route show 2>&1
+	} >"$DIR/report.txt" 2>&1
+
+	dmesg 2>/dev/null | tail -n 500 >"$DIR/dmesg.txt"
+	logread 2>/dev/null | tail -n 500 >"$DIR/logread.txt"
+
+	tar -czf "$BUNDLE" -C "$DIR" . >/dev/null 2>&1 || exit 1
+	echo "$BUNDLE"
+}
+
+do_restart() {
+	netdev="$1"
+
+	ip link set dev "$netdev" down 2>/dev/null || true
+	sleep 1
+	ip link set dev "$netdev" up 2>/dev/null || true
+
+	# Re-apply the configured identity/agent options: the driver resets them
+	# when the line is cycled.
+	xponctl apply >/dev/null 2>&1 || true
+
+	printf '{"ok":true,"netdev":"%s"}\n' "$netdev"
+}
+
+action="${1:-}"
+[ -n "$action" ] || { echo "usage: xpon-diag collect|restart [netdev]" >&2; exit 2; }
+
+netdev="${2:-}"
+[ -n "$netdev" ] || netdev="$(default_netdev)"
+
+case "$action" in
+	collect) do_collect "$netdev" ;;
+	restart) do_restart "$netdev" ;;
+	*)
+		echo "usage: xpon-diag collect|restart [netdev]" >&2
+		exit 2
+		;;
+esac

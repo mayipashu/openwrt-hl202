@@ -27,7 +27,11 @@
 			},
 			"uci": [
 				"xpon"
-			]
+			],
+			"file": {
+				"/usr/libexec/xpon-diag": [ "exec" ],
+				"/tmp/xpon-diag.tar.gz": [ "read" ]
+			}
 		},
 		"write": {
 			"ubus": {
