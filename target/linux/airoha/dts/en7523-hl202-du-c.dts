@@ -161,6 +161,10 @@
 		reset-gpios = <&pinctrl 7 GPIO_ACTIVE_LOW>;
 		reset-assert-us = <100000>;
 		reset-deassert-us = <100000>;
+		/* 1000BASE-T PMA/DSP token-ring defaults: this unit only ever
+		 * reaches 100M otherwise (4-pair training never completes).
+		 */
+		airoha,1000t-token-ring-init;
 	};
 };
 
