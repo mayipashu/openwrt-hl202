@@ -355,7 +355,7 @@ new file mode 100644
 +				     "missing reg resource %u\n", index);
 +
 +	/* Without max_register the regmap core cannot enumerate the block, so
-+	 * debugfs/regmap/*/registers only ever shows offset 0. Set it from the
++	 * the debugfs register dump only ever shows offset 0. Set it from the
 +	 * resource size so the whole SerDes/PHYA block can be dumped.
 +	 */
 +	config.max_register = resource_size(res) - config.reg_stride;
