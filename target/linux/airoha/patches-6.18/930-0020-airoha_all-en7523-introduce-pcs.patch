@@ -216,7 +216,7 @@ diff --git a/drivers/net/pcs/airoha/pcs-en7523.c b/drivers/net/pcs/airoha/pcs-en
 new file mode 100644
 --- /dev/null
 +++ b/drivers/net/pcs/airoha/pcs-en7523.c
-@@ -0,0 +1,694 @@
+@@ -0,0 +1,733 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * Airoha EN7523 SGMII/HSGMII PCS driver
@@ -261,6 +261,17 @@ new file mode 100644
 + */
 +#define EN7523_SCU_IOMUX_CTRL_3			0x218
 +#define EN7523_SCU_IOMUX_CTRL_3_HSGMII_MDIO	BIT(13)
++
++/* SCU reset register. The vendor SerDes driver pulses the USB0 reset lines
++ * after programming the PHYA/rate-adapt/AN blocks; without this the lane is
++ * configured but never actually re-initialised.
++ */
++#define EN7523_SCU_RST_RG			0x830
++#define EN7523_SCU_RST_RG_USB0			(BIT(18) | BIT(15))
++
++/* AN block: SGMII/HSGMII speed code the vendor forces for a 2.5G lane. */
++#define EN7523_PCS_HSGMII_AN_SPEED		0x14
++#define EN7523_PCS_HSGMII_AN_SPEED_2500		0x3
 +
 +enum en7523_pcs_type {
 +	EN7523_PCS_PON,
@@ -550,6 +561,7 @@ new file mode 100644
 +			     bool permit_pause_to_mac)
 +{
 +	struct en7523_pcs_port *port = to_en7523_pcs_port(pcs);
++	struct en7523_pcs *priv = port->priv;
 +	int ret;
 +
 +	switch (interface) {
@@ -588,6 +600,33 @@ new file mode 100644
 +				   AIROHA_PCS_HSGMII_PCS_FORCE_RATEADAPT |
 +				   AIROHA_PCS_HSGMII_PCS_FORCE_RATEADAPT_VAL,
 +				   0);
++
++		/* The vendor SerDes bring-up for a 2.5G lane ends with the
++		 * AN speed code and a pulse of the lane reset lines. Replicate
++		 * it for the USB port, which is the only 2.5G lane we drive.
++		 */
++		if (priv->data->type == EN7523_PCS_USB) {
++			struct regmap *chip_scu;
++			u32 saved;
++
++			regmap_write(port->an, EN7523_PCS_HSGMII_AN_SPEED,
++				     EN7523_PCS_HSGMII_AN_SPEED_2500);
++
++			chip_scu = syscon_regmap_lookup_by_compatible(
++								"airoha,chip-scu");
++			if (IS_ERR(chip_scu))
++				return PTR_ERR(chip_scu);
++
++			if (!regmap_read(chip_scu, EN7523_SCU_RST_RG, &saved)) {
++				regmap_write(chip_scu, EN7523_SCU_RST_RG,
++					     saved | EN7523_SCU_RST_RG_USB0);
++				udelay(10);
++				regmap_write(chip_scu, EN7523_SCU_RST_RG,
++					     saved & ~EN7523_SCU_RST_RG_USB0);
++				usleep_range(1000, 2000);
++			}
++		}
++
 +		port->interface = interface;
 +		return 0;
 +	}

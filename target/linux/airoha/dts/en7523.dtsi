@@ -240,7 +240,8 @@
 
 	chip_scu: syscon@1fa20000 {
 		compatible = "airoha,chip-scu", "syscon";
-		reg = <0x1fa20000 0x400>;
+		/* SCU_RST_RG lives at 0x830, so the window must reach it. */
+		reg = <0x1fa20000 0x1000>;
 	};
 
 	scuclk: system-controller@1fb00000 {
