@@ -469,6 +469,8 @@ CONFIG_ZSTD_DECOMPRESS=y
 CONFIG_AIROHA_EN8811H_PHY=y
 
 # Register-level bring-up and PHY debugging: allows /dev/mem access so the
-# SCU / HSGMII registers can be poked from userspace without rebuilding the
-# kernel (see 0x1fa20218 = chip SCU IOMUX_CTRL_3).
+# SCU / SerDes / PHYA registers can be read and written from userspace
+# without rebuilding the kernel. IO_STRICT_DEVMEM must be off as well,
+# otherwise regions already claimed by a driver stay inaccessible.
 CONFIG_DEVMEM=y
+# CONFIG_IO_STRICT_DEVMEM is not set

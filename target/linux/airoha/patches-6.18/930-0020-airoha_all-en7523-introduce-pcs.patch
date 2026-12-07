@@ -216,7 +216,7 @@ diff --git a/drivers/net/pcs/airoha/pcs-en7523.c b/drivers/net/pcs/airoha/pcs-en
 new file mode 100644
 --- /dev/null
 +++ b/drivers/net/pcs/airoha/pcs-en7523.c
-@@ -0,0 +1,688 @@
+@@ -0,0 +1,694 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * Airoha EN7523 SGMII/HSGMII PCS driver
@@ -353,6 +353,12 @@ new file mode 100644
 +	if (!res)
 +		return dev_err_probe(&pdev->dev, -EINVAL,
 +				     "missing reg resource %u\n", index);
++
++	/* Without max_register the regmap core cannot enumerate the block, so
++	 * debugfs/regmap/*/registers only ever shows offset 0. Set it from the
++	 * resource size so the whole SerDes/PHYA block can be dumped.
++	 */
++	config.max_register = resource_size(res) - config.reg_stride;
 +
 +	base = devm_ioremap_resource(&pdev->dev, res);
 +	if (IS_ERR(base))
