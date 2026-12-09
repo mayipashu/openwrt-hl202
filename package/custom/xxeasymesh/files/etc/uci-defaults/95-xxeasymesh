@@ -1,0 +1,12 @@
+#!/bin/sh
+# 首次启动时启用并拉起 XxEasyMesh 服务（与厂商 install-xxeasymesh.sh 行为一致）。
+# 若 /etc/config/xxeasymesh 中 enabled 为 0，procd 会在 start_service 里直接返回。
+
+[ -x /etc/init.d/xxeasymesh ] || exit 0
+
+/etc/init.d/xxeasymesh enable
+/etc/init.d/xxeasymesh restart >/dev/null 2>&1
+
+[ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd reload >/dev/null 2>&1
+
+exit 0
