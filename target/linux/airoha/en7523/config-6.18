@@ -467,3 +467,9 @@ CONFIG_ZSTD_COMMON=y
 CONFIG_ZSTD_COMPRESS=y
 CONFIG_ZSTD_DECOMPRESS=y
 CONFIG_AIROHA_EN8811H_PHY=y
+
+# OMCI 诊断：允许运行时用 dynamic_debug 打开 net/xpon/omci/agent.c 里的
+# dev_dbg wire trace（930-0163 把该 trace 降级成了 dev_dbg），从而看到
+# 每一条 OMCI 报文的 class/entity/action 与结果码，无需改源码。
+CONFIG_DYNAMIC_DEBUG=y
+CONFIG_DEBUG_FS=y
