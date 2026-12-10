@@ -1,0 +1,33 @@
+From: HL202 diagnostics <noreply@openwrt.org>
+Subject: [PATCH] net: omci: log every transaction result at info level
+
+930-0163 demoted the OMCI wire traces to dev_dbg, which is compiled out
+unless CONFIG_DYNAMIC_DEBUG is enabled.  CONFIG_DYNAMIC_DEBUG does not
+survive the en7523 Kconfig resolution, so those traces are unavailable on
+the HL202-DU-C target.
+
+Add an unconditional, deliberately compact one-line trace per OMCI
+transaction so the service-provisioning exchange with a real OLT can be
+diagnosed from dmesg alone:
+
+  OMCIOP t=<msg type> c=<class> e=<entity> u=<unsupported> f=<fake>
+         d=<duplicate> r=<result>
+
+It fires once per request handled by omci_agent_receive() and stays short
+(~60 bytes) so a full registration (>1000 transactions) still fits in the
+kernel log buffer.
+
+Signed-off-by: HL202 diagnostics <noreply@openwrt.org>
+---
+--- a/net/xpon/omci/agent.c
++++ b/net/xpon/omci/agent.c
+@@ -1,3 +1,9 @@
+ 	if (fake)
+ 		atomic64_inc(&agent->fake_responses);
++	dev_info(odev->parent,
++		 "OMCIOP t=%#04x c=%u e=%#06x u=%d f=%d d=%d r=%#04x\n",
++		 request.message_type, request.class_id, request.entity_id,
++		 (int)unsupported, (int)fake, (int)duplicate,
++		 response_len > 8 ? response[8] : 0xffff);
+ 	if (profile_changed)
+ 		omci_device_notify(odev, OMCI_EVENT_PROFILE_CHANGE);
