@@ -111,7 +111,13 @@ jobs:
       - name: Build firmware
         run: |
           set -o pipefail
-          make -j"$(nproc)" V=s 2>&1 | tee build.log || make -j1 V=s 2>&1 | tee -a build.log
+          # 限制并行度：GCC/libstdc++ 编译内存峰值很高，-j$(nproc) 在受限内存的
+          # runner 上会被 OOM killer 静默杀掉（表现为日志中途无错误突然截断）。
+          JOBS=$(nproc)
+          if [ "$JOBS" -gt 8 ]; then JOBS=8; fi
+          MEM=$(awk '/MemTotal/{printf "%d MB", $2/1024}' /proc/meminfo)
+          echo "nproc=$(nproc) mem=$MEM -> make -j$JOBS"
+          make -j"$JOBS" V=s 2>&1 | tee build.log || make -j1 V=s 2>&1 | tee -a build.log
 
       # ------------------------------------------------------------------
       # Save the build cache even when the package build fails: the toolchain
