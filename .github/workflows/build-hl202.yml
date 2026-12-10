@@ -61,7 +61,7 @@ jobs:
         with:
           path: |
             staging_dir/host*
-            staging_dir/tool*
+            build_dir/toolchain-*
             .ccache
           key: hl202-build-${{ runner.os }}-${{ steps.ck.outputs.feeds }}-${{ steps.ck.outputs.week }}
           restore-keys: |
@@ -130,7 +130,7 @@ jobs:
           key: hl202-build-${{ runner.os }}-${{ steps.ck.outputs.feeds }}-${{ steps.ck.outputs.week }}
           path: |
             staging_dir/host*
-            staging_dir/tool*
+            build_dir/toolchain-*
             .ccache
 
       - name: Save dl cache
