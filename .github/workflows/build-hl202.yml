@@ -62,6 +62,7 @@ jobs:
           path: |
             staging_dir/host*
             staging_dir/tool*
+            build_dir/host*
             build_dir/toolchain-*
             .ccache
           key: hl202-build-${{ runner.os }}-${{ steps.ck.outputs.feeds }}-${{ steps.ck.outputs.week }}
@@ -121,9 +122,9 @@ jobs:
           # touch 到当前时间，使其比源码新；工具链不依赖本仓库的内核补丁，
           # 因此这样做不会漏掉必须的重新编译。
           if [ -d build_dir ] || [ -d staging_dir ]; then
-            find build_dir/toolchain-* staging_dir/tool* -print0 2>/dev/null \
-              | xargs -0 -r touch -h -c 2>/dev/null || true
-            echo "touched $(find build_dir/toolchain-* staging_dir/tool* 2>/dev/null | wc -l) toolchain files"
+            find build_dir/host* build_dir/toolchain-* staging_dir/host* staging_dir/tool* \
+              -print0 2>/dev/null | xargs -0 -r touch -h -c 2>/dev/null || true
+            echo "touched $(find build_dir/host* build_dir/toolchain-* staging_dir/host* staging_dir/tool* 2>/dev/null | wc -l) build-state files"
           fi
           make toolchain/install -j$(nproc) || make toolchain/install -j1 V=s
 
@@ -153,6 +154,7 @@ jobs:
           path: |
             staging_dir/host*
             staging_dir/tool*
+            build_dir/host*
             build_dir/toolchain-*
             .ccache
 
