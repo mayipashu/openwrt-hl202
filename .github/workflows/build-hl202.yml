@@ -61,6 +61,7 @@ jobs:
         with:
           path: |
             staging_dir/host*
+            staging_dir/tool*
             build_dir/toolchain-*
             .ccache
           key: hl202-build-${{ runner.os }}-${{ steps.ck.outputs.feeds }}-${{ steps.ck.outputs.week }}
@@ -108,6 +109,13 @@ jobs:
       - name: Download sources
         run: make download -j8 || make download -j1 V=s
 
+      # build_dir/toolchain-* 里的 stamp 会阻止 make 重编工具链，但恢复的缓存
+      # 可能缺少 staging_dir/tool* 里的安装产物（版本扫描要用），或两者不一致。
+      # 这里强制执行一次 toolchain/install：已就绪时是 no-op（秒级），不完整时补齐。
+      - name: Ensure toolchain install is consistent
+        run: |
+          make toolchain/install -j$(nproc) || make toolchain/install -j1 V=s
+
       - name: Build firmware
         run: |
           set -o pipefail
@@ -130,6 +138,7 @@ jobs:
           key: hl202-build-${{ runner.os }}-${{ steps.ck.outputs.feeds }}-${{ steps.ck.outputs.week }}
           path: |
             staging_dir/host*
+            staging_dir/tool*
             build_dir/toolchain-*
             .ccache
 
