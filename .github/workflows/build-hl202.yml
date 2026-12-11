@@ -122,10 +122,13 @@ jobs:
           # 限制并行度：GCC/libstdc++ 编译内存峰值很高，-j$(nproc) 在受限内存的
           # runner 上会被 OOM killer 静默杀掉（表现为日志中途无错误突然截断）。
           JOBS=$(nproc)
-          if [ "$JOBS" -gt 8 ]; then JOBS=8; fi
+          if [ "$JOBS" -gt 6 ]; then JOBS=6; fi
           MEM=$(awk '/MemTotal/{printf "%d MB", $2/1024}' /proc/meminfo)
           echo "nproc=$(nproc) mem=$MEM -> make -j$JOBS"
-          make -j"$JOBS" V=s 2>&1 | tee build.log || make -j1 V=s 2>&1 | tee -a build.log
+          # 首次尝试不带 V=s：V=s 的全量命令回显经过管道 tee 会显著放大内存
+          # 占用，在受限 runner 上 -j8 + V=s 曾两次导致进程被静默杀掉（日志
+          # 中途截断、无错误输出）。失败时降级为 -j1 V=s 逐个排查。
+          make -j"$JOBS" 2>&1 | tee build.log || make -j1 V=s 2>&1 | tee -a build.log
 
       # ------------------------------------------------------------------
       # Save the build cache even when the package build fails: the toolchain
