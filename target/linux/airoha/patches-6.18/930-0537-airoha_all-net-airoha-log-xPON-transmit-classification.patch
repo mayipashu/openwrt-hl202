@@ -1,0 +1,30 @@
+Subject: [PATCH] net: airoha: log xPON transmit classification
+
+Diagnosing an OMCI service that never passes traffic needs to separate "the
+frame was never classified onto a GEM port" from "the frame was handed to
+the PON and the OLT discarded it". Log the classification the transmit path
+computes when wan_tx_dbg is set, so a single DHCP attempt shows the GEM,
+T-CONT, queue and VLAN a frame actually left on.
+
+--- a/drivers/net/ethernet/airoha/airoha_eth.c
++++ b/drivers/net/ethernet/airoha/airoha_eth.c
+@@ -8266,3 +8266,7 @@
++static bool wan_tx_dbg;
++module_param(wan_tx_dbg, bool, 0644);
++MODULE_PARM_DESC(wan_tx_dbg, "Log xPON transmit classification");
++
+ static netdev_tx_t __airoha_dev_xmit(struct sk_buff *skb,
+ 				     struct net_device *netdev,
+ 				     const struct airoha_xpon_tx_info *xpon)
+@@ -8283,6 +8287,11 @@
+ 		msg0 = FIELD_PREP(QDMA_ETH_TXMSG_QUEUE_MASK, xpon->queue) |
+ 		       FIELD_PREP(QDMA_ETH_TXMSG_CHAN_MASK, xpon->tcont) |
+ 		       FIELD_PREP(QDMA_ETH_TXMSG_SP_TAG_MASK,
+ 				  xpon->gem_port_id);
++		if (READ_ONCE(wan_tx_dbg))
++			netdev_info(netdev,
++				    "xPON TX gem=%u tcont=%u queue=%u vlan=%u len=%u\n",
++				    xpon->gem_port_id, xpon->tcont,
++				    xpon->queue, xpon->vlan_id, skb->len);
+ 		if (xpon->oam)
+ 			msg0 |= QDMA_ETH_TXMSG_OAM_MASK;
