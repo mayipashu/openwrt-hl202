@@ -24,13 +24,13 @@ assigned the allocation, probing the usual WAN VLANs.
 +
 +static void airoha_veip_wan_install(struct work_struct *work)
 +{
-+	static const u16 vlans[] = { 41, 46, 48 };
++	static const u16 vlans[] = { 41, 45, 46, 48, 50 };
 +	struct xpon_priv *priv = veip_wan_priv;
 +	unsigned int i;
 +
 +	if (!priv || !veip_wan_gem)
 +		return;
-+	for (i = 0; i < 3; i++) {
++	for (i = 0; i < 5; i++) {
 +		struct airoha_xpon_service_cfg cfg = {
 +			.cookie = 0x76656970 + i,
 +			.gem_port_id = veip_wan_gem,
