@@ -1,0 +1,34 @@
+Subject: [PATCH] net: omci: keep the read-only identity across a SET
+
+The SET path stores the incoming attribute payload at offset 0 of the
+managed entity, whatever attribute the OLT addressed. ONU-G carries its
+vendor ID, version and serial number at offsets 0, 4 and 18, and ONU2-G
+carries the equipment ID first, so an OLT that only sets the administrative
+state of ONU-G overwrites the very identity the ONU reports back.
+
+An OLT reads that identity again after the MIB reset it performs at
+registration and on every audit; an ONU that reports an empty vendor ID and
+an all-zero serial number is not the model its service template expects.
+
+Restore the configured identity after a SET so those read-only attributes
+keep reporting what the operator configured.
+
+--- a/net/xpon/omci/agent.c
++++ b/net/xpon/omci/agent.c
+@@ -2646,5 +2646,16 @@
+ 	ret = omci_mib_parse_set(object, mask, content + 2,
+ 				 sizeof(object->data) - 2);
++	if (!ret && class_id == OMCI_CLASS_ONU_G) {
++		memcpy(object->data, agent->config.vendor_id,
++		       sizeof(agent->config.vendor_id));
++		memcpy(object->data + 4, agent->config.version,
++		       sizeof(agent->config.version));
++		memcpy(object->data + 18, agent->config.serial_number,
++		       sizeof(agent->config.serial_number));
++	} else if (!ret && class_id == OMCI_CLASS_ONU2_G) {
++		memcpy(object->data, agent->config.equipment_id,
++		       sizeof(agent->config.equipment_id));
++	}
+ 	if (ret)
+ 		return ret == -ENOSPC ? OMCI_RESULT_DEVICE_BUSY :
+ 					 OMCI_RESULT_PARAMETER_ERROR;
