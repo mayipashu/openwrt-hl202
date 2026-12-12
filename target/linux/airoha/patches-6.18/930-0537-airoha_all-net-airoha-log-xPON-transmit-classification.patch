@@ -23,8 +23,8 @@ T-CONT, queue and VLAN a frame actually left on.
  				  xpon->gem_port_id);
 +		if (READ_ONCE(wan_tx_dbg))
 +			netdev_info(netdev,
-+				    "xPON TX gem=%u tcont=%u queue=%u vlan=%u len=%u\n",
++				    "xPON TX gem=%u tcont=%u queue=%u oam=%u len=%u\n",
 +				    xpon->gem_port_id, xpon->tcont,
-+				    xpon->queue, xpon->vlan_id, skb->len);
++				    xpon->queue, xpon->oam, skb->len);
  		if (xpon->oam)
  			msg0 |= QDMA_ETH_TXMSG_OAM_MASK;

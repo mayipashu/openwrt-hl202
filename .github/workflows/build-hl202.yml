@@ -208,7 +208,7 @@ jobs:
       # 之前的 workflow 只上传 artifact，不会创建 Release，所以看不到固件。
       # ------------------------------------------------------------------
       - name: Publish firmware to GitHub Releases
-        if: success()
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
