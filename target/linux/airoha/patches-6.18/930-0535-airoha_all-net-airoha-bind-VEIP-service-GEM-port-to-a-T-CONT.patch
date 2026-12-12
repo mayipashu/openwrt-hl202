@@ -5,48 +5,46 @@ Huawei OLTs model a router-mode WAN as a virtual Ethernet interface point
 service GEM port that carries it (class 268) is created with the GEM
 interworking TP pointer left empty, so its T-CONT reference reads 0x0000.
 Because no class 266 exists for that port, the OMCI service normalisation
-never produces a rule and the WAN has no data path at all: every OMCI
-transaction succeeds, yet no upstream frame is ever classified onto the
-port and nothing comes back downstream.
+never produces a rule and the port has no data path at all: every OMCI
+transaction succeeds, yet nothing is ever classified onto it, while the
+OLT does configure a data T-CONT for upstream traffic.
 
-The class 171 rule the OLT installs for that VEIP association asks for both
-VLAN tags to be removed and for untagged output, so the port is a plain
-untagged service as far as the hardware is concerned. Bind it to the first
-data T-CONT when OMCI writes it, both untagged and with VLAN 48 classified,
-which gives the WAN endpoints userspace can address (pon0 and pon0.48).
+Give such a port the first data T-CONT and a classified rule per candidate
+WAN VLAN, so userspace can tell which VLAN the OLT answers on. No untagged
+default rule: on the shared pon0 device a default rule reflects every
+received frame, multicast included, back onto the same GEM port.
 
 --- a/drivers/net/ethernet/airoha/airoha_xpon.c
 +++ b/drivers/net/ethernet/airoha/airoha_xpon.c
-@@ -1990,7 +1990,38 @@ int airoha_gpon_omci_hw_set_gem_port(void *hw_priv, u16 entity_id,
+@@ -1990,7 +1990,37 @@ int airoha_gpon_omci_hw_set_gem_port(void *hw_priv, u16 entity_id,
  	dev_info(priv->dev,
  		 "OMCI GEM port %u %s (ME %#x T-CONT %#x direction %u)\n",
  		 gem_port_id, valid ? "enabled" : "disabled", entity_id,
  		 tcont_entity_id, direction);
 +	/*
-+	 * Huawei OLTs model a router-mode WAN as a VEIP whose traffic rides
-+	 * the service GEM port without a GEM interworking TP, so the port
-+	 * carries no T-CONT reference. Bind such a port to the first data
-+	 * T-CONT, once untagged and once classified as VLAN 48, so the WAN
-+	 * has an endpoint userspace can put an address on.
++	 * A VEIP-backed WAN arrives on a service GEM port that has no GEM
++	 * interworking TP, so its T-CONT reference is empty and the service
++	 * normalisation cannot build a rule for it. Bind it to the first
++	 * data T-CONT and probe the usual WAN VLANs, so userspace can tell
++	 * which one the OLT answers on.
 +	 */
 +	if (valid && !tcont_entity_id) {
-+		static const struct airoha_xpon_service_cfg veip[] = {
-+			{ .cookie = 0x76656970, .tcont = 1,
-+			  .default_service = true },
-+			{ .cookie = 0x76656971, .tcont = 1, .vlan_id = 48,
-+			  .vlan_valid = true },
-+		};
++		static const u16 wan_vlans[] = { 41, 46, 48 };
 +		unsigned int i;
 +
-+		for (i = 0; i < 2; i++) {
-+			struct airoha_xpon_service_cfg cfg = veip[i];
++		for (i = 0; i < 3; i++) {
++			struct airoha_xpon_service_cfg cfg = {
++				.cookie = 0x76656970 + i,
++				.gem_port_id = gem_port_id,
++				.tcont = 1,
++				.vlan_id = wan_vlans[i],
++				.vlan_valid = true,
++			};
 +
-+			cfg.gem_port_id = gem_port_id;
 +			if (!airoha_eth_xpon_add_service(priv->gdm_dev, &cfg))
 +				dev_info(priv->dev,
-+					 "GPON VEIP WAN: GEM %u bound to T-CONT 1 %s\n",
-+					 gem_port_id,
-+					 i ? "VLAN 48" : "untagged");
++					 "GPON VEIP WAN: GEM %u bound to T-CONT 1 VLAN %u\n",
++					 gem_port_id, wan_vlans[i]);
 +		}
 +		mutex_lock(&priv->link_state_lock);
 +		__set_bit(gem_port_id, priv->service_gems);

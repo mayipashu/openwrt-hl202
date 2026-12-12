@@ -117,10 +117,10 @@ jobs:
       # 这里强制执行一次 toolchain/install：已就绪时是 no-op（秒级），不完整时补齐。
       - name: Ensure toolchain install is consistent
         run: |
-          # 缓存的构建状态里可能残留 autoconf config.cache，它记录了上一次的 CC
-          # 值（带/不带 ccache 前缀）。恢复缓存后 CC 形式若变化，configure 会直接
-          # 报 "`CC' has changed since the previous run" 而中止，故先清掉。
-          find build_dir -maxdepth 4 -name config.cache -delete 2>/dev/null || true
+          # 注意：不要每次都删 build_dir 里的 autoconf config.cache。CC 形式
+          # （是否带 ccache 前缀）现在已由 CONFIG_CCACHE=y 固定，缓存里的记录
+          # 与本次构建一致；再删只会让 gdb 等组件每次重新 configure（约 14 分钟）。
+          # 只有在 CC 形式确实变化（例如改了 ccache 开关）时才需要手动清理。
 
           # actions/cache 恢复时保留文件的原始 mtime（缓存那次构建的时间），
           # 而 checkout 出来的源码 mtime 更新。make 依赖 mtime 判定过期，
