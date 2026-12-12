@@ -7,6 +7,13 @@ on:
         description: 'Disable ONU upstream FEC (needed for HM2004 micro-OLT)'
         type: boolean
         default: true
+      config_profile:
+        description: 'lite = 精简包集（约 15 分钟，供实验用）；full = 完整包集'
+        type: choice
+        options:
+          - full
+          - lite
+        default: full
 
 permissions:
   contents: write
@@ -100,7 +107,14 @@ jobs:
 
       - name: Configure
         run: |
-          cp .github/hl202.config .config
+          # 实验用精简配置可显著缩短构建（约 15 分钟 vs 约 60 分钟）。
+          if [ "${{ inputs.config_profile }}" = "lite" ]; then
+            echo "using lite config"
+            cp .github/hl202-lite.config .config
+          else
+            echo "using full config"
+            cp .github/hl202.config .config
+          fi
           make defconfig
           echo "--- target/device ---"
           grep -E '^CONFIG_TARGET_(airoha|airoha_en7523|DEVICE_airoha_en7523_DEVICE_h3c)' .config || true

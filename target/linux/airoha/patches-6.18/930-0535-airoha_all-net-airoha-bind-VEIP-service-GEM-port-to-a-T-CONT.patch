@@ -16,11 +16,56 @@ assigned the allocation, probing the usual WAN VLANs.
 
 --- a/drivers/net/ethernet/airoha/airoha_xpon.c
 +++ b/drivers/net/ethernet/airoha/airoha_xpon.c
-@@ -1984,3 +1984,60 @@
+@@ -1984,3 +1984,105 @@
 +static struct xpon_priv *veip_wan_priv;
 +static u16 veip_wan_gem;
 +static bool veip_wan_work_ready;
 +static struct delayed_work veip_wan_work;
++
++/*
++ * Runtime control so an operator can try service combinations without
++ * rebuilding the firmware. Write "<add|del> <gem> <tcont> <vlan>" to
++ * /sys/module/airoha_xpon/parameters/wan_ctl; vlan 0 means untagged.
++ */
++static int wan_ctl_set(const char *val, const struct kernel_param *kp)
++{
++	struct airoha_xpon_service_cfg cfg = {};
++	struct xpon_priv *priv = veip_wan_priv;
++	char op[8] = {};
++	unsigned int gem = 0, tcont = 1, vlan = 0;
++	int n, ret;
++
++	if (!priv || !priv->gdm_dev)
++		return -ENODEV;
++	n = sscanf(val, "%7s %u %u %u", op, &gem, &tcont, &vlan);
++	if (n < 2)
++		return -EINVAL;
++	if (!strcmp(op, "add")) {
++		cfg.gem_port_id = gem;
++		cfg.tcont = tcont ? tcont : 1;
++		cfg.cookie = 0x77616e00 | (gem & 0xff);
++		if (vlan) {
++			cfg.vlan_id = vlan;
++			cfg.vlan_valid = true;
++		} else {
++			cfg.default_service = true;
++		}
++		ret = airoha_eth_xpon_add_service(priv->gdm_dev, &cfg);
++	} else if (!strcmp(op, "del")) {
++		u16 out;
++
++		ret = airoha_eth_xpon_del_service(priv->gdm_dev,
++						  0x77616e00 | (gem & 0xff),
++						  &out) ? -ENOENT : 0;
++	} else {
++		return -EINVAL;
++	}
++	dev_info(priv->dev, "GPON wan_ctl: %s gem %u tcont %u vlan %u -> %d\n",
++		 op, gem, tcont, vlan, ret);
++	return ret;
++}
++static const struct kernel_param_ops wan_ctl_ops = { .set = wan_ctl_set };
++module_param_cb(wan_ctl, &wan_ctl_ops, NULL, 0200);
 +
 +static void airoha_veip_wan_install(struct work_struct *work)
 +{
@@ -77,7 +122,7 @@ assigned the allocation, probing the usual WAN VLANs.
  int airoha_gpon_omci_hw_set_gem_port(void *hw_priv, u16 entity_id,
  				     u16 gem_port_id, u16 tcont_entity_id,
  				     u8 direction, bool valid, bool encrypted)
-@@ -2000,7 +2061,27 @@ int airoha_gpon_omci_hw_set_gem_port(void *hw_priv, u16 entity_id,
+@@ -2000,7 +2113,27 @@ int airoha_gpon_omci_hw_set_gem_port(void *hw_priv, u16 entity_id,
  	dev_info(priv->dev,
  		 "OMCI GEM port %u %s (ME %#x T-CONT %#x direction %u)\n",
  		 gem_port_id, valid ? "enabled" : "disabled", entity_id,
