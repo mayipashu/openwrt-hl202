@@ -1,0 +1,58 @@
+Subject: [PATCH] net: airoha: bind a VEIP service GEM port to a data T-CONT
+
+Huawei OLTs model a router-mode WAN as a virtual Ethernet interface point
+(class 329) reached through a MAC bridge port whose TP type is VEIP. The
+service GEM port that carries it (class 268) is created with the GEM
+interworking TP pointer left empty, so its T-CONT reference reads 0x0000.
+Because no class 266 exists for that port, the OMCI service normalisation
+never produces a rule and the WAN has no data path at all: every OMCI
+transaction succeeds, yet no upstream frame is ever classified onto the
+port and nothing comes back downstream.
+
+The class 171 rule the OLT installs for that VEIP association asks for both
+VLAN tags to be removed and for untagged output, so the port is a plain
+untagged service as far as the hardware is concerned. Bind it to the first
+data T-CONT when OMCI writes it, both untagged and with VLAN 48 classified,
+which gives the WAN endpoints userspace can address (pon0 and pon0.48).
+
+--- a/drivers/net/ethernet/airoha/airoha_xpon.c
++++ b/drivers/net/ethernet/airoha/airoha_xpon.c
+@@ -1990,7 +1990,38 @@ int airoha_gpon_omci_hw_set_gem_port(void *hw_priv, u16 entity_id,
+ 	dev_info(priv->dev,
+ 		 "OMCI GEM port %u %s (ME %#x T-CONT %#x direction %u)\n",
+ 		 gem_port_id, valid ? "enabled" : "disabled", entity_id,
+ 		 tcont_entity_id, direction);
++	/*
++	 * Huawei OLTs model a router-mode WAN as a VEIP whose traffic rides
++	 * the service GEM port without a GEM interworking TP, so the port
++	 * carries no T-CONT reference. Bind such a port to the first data
++	 * T-CONT, once untagged and once classified as VLAN 48, so the WAN
++	 * has an endpoint userspace can put an address on.
++	 */
++	if (valid && !tcont_entity_id) {
++		static const struct airoha_xpon_service_cfg veip[] = {
++			{ .cookie = 0x76656970, .tcont = 1,
++			  .default_service = true },
++			{ .cookie = 0x76656971, .tcont = 1, .vlan_id = 48,
++			  .vlan_valid = true },
++		};
++		unsigned int i;
++
++		for (i = 0; i < 2; i++) {
++			struct airoha_xpon_service_cfg cfg = veip[i];
++
++			cfg.gem_port_id = gem_port_id;
++			if (!airoha_eth_xpon_add_service(priv->gdm_dev, &cfg))
++				dev_info(priv->dev,
++					 "GPON VEIP WAN: GEM %u bound to T-CONT 1 %s\n",
++					 gem_port_id,
++					 i ? "VLAN 48" : "untagged");
++		}
++		mutex_lock(&priv->link_state_lock);
++		__set_bit(gem_port_id, priv->service_gems);
++		mutex_unlock(&priv->link_state_lock);
++		gpon_refresh_netdev_link(priv, false);
++	}
+ 	return 0;
+ }
+ 
