@@ -16,7 +16,7 @@ assigned the allocation, probing the usual WAN VLANs.
 
 --- a/drivers/net/ethernet/airoha/airoha_xpon.c
 +++ b/drivers/net/ethernet/airoha/airoha_xpon.c
-@@ -1984,3 +1984,42 @@
+@@ -1984,3 +1984,60 @@
 +static struct xpon_priv *veip_wan_priv;
 +static u16 veip_wan_gem;
 +static bool veip_wan_work_ready;
@@ -45,6 +45,24 @@ assigned the allocation, probing the usual WAN VLANs.
 +				 veip_wan_gem, vlans[i]);
 +	}
 +	/*
++	 * The OLT's class 171 rule for the VEIP association strips both VLAN
++	 * tags, so the WAN is delivered untagged. Install an untagged service
++	 * as well; without it userspace has no upstream path at all.
++	 */
++	{
++		struct airoha_xpon_service_cfg cfg = {
++			.cookie = 0x7665697f,
++			.gem_port_id = veip_wan_gem,
++			.tcont = 1,
++			.default_service = true,
++		};
++
++		if (!airoha_eth_xpon_add_service(priv->gdm_dev, &cfg))
++			dev_info(priv->dev,
++				 "GPON VEIP WAN: GEM %u bound to T-CONT 1 untagged\n",
++				 veip_wan_gem);
++	}
++	/*
 +	 * The service bitmap is what gpon_refresh_netdev_link() keys the
 +	 * netdev carrier on: without it the PON netdev stays administratively
 +	 * down, its VLANs remain lowerlayerdown and userspace cannot even
@@ -59,7 +77,7 @@ assigned the allocation, probing the usual WAN VLANs.
  int airoha_gpon_omci_hw_set_gem_port(void *hw_priv, u16 entity_id,
  				     u16 gem_port_id, u16 tcont_entity_id,
  				     u8 direction, bool valid, bool encrypted)
-@@ -2000,7 +2038,27 @@ int airoha_gpon_omci_hw_set_gem_port(void *hw_priv, u16 entity_id,
+@@ -2000,7 +2061,27 @@ int airoha_gpon_omci_hw_set_gem_port(void *hw_priv, u16 entity_id,
  	dev_info(priv->dev,
  		 "OMCI GEM port %u %s (ME %#x T-CONT %#x direction %u)\n",
  		 gem_port_id, valid ? "enabled" : "disabled", entity_id,
