@@ -65,10 +65,11 @@ jobs:
             build_dir/host*
             build_dir/toolchain-*
             .ccache
-          key: hl202-build-v2-${{ runner.os }}-${{ steps.ck.outputs.feeds }}-${{ steps.ck.outputs.week }}
+          key: hl202-build-v3-${{ runner.os }}-${{ steps.ck.outputs.feeds }}-${{ steps.ck.outputs.week }}-${{ github.run_id }}
           restore-keys: |
+            hl202-build-v3-${{ runner.os }}-${{ steps.ck.outputs.feeds }}-${{ steps.ck.outputs.week }}-
+            hl202-build-v3-${{ runner.os }}-${{ steps.ck.outputs.feeds }}-
             hl202-build-v2-${{ runner.os }}-${{ steps.ck.outputs.feeds }}-
-            hl202-build-${{ runner.os }}-${{ steps.ck.outputs.feeds }}-
             hl202-build-${{ runner.os }}-
 
       - name: Restore dl cache
@@ -148,10 +149,10 @@ jobs:
       # / host-tools work is already done and is the expensive part.
       # ------------------------------------------------------------------
       - name: Save build cache (toolchain + host)
-        if: always() && steps.build-cache.outputs.cache-hit != 'true'
+        if: always()
         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
-          key: hl202-build-v2-${{ runner.os }}-${{ steps.ck.outputs.feeds }}-${{ steps.ck.outputs.week }}
+          key: hl202-build-v3-${{ runner.os }}-${{ steps.ck.outputs.feeds }}-${{ steps.ck.outputs.week }}-${{ github.run_id }}
           path: |
             staging_dir/host*
             staging_dir/tool*
