@@ -1,0 +1,22 @@
+Subject: [PATCH] net: omci: refresh the ONU identity after a MIB reset
+
+A MIB reset drops every ONU-created managed entity and rebuilds the
+defaults, but the rebuilt ONU-G is added from the generic default buffer,
+so its vendor ID, version and serial number read back as the leftover
+bytes of that buffer rather than the configured identity.
+
+An OLT validates the ONU model after the reset it performs at registration.
+With an empty ONU-G it cannot match the ONU to a service template and falls
+back to a bridge-only profile, which leaves the subscriber without a WAN.
+
+Reapply the configured identity to the rebuilt managed entities.
+
+--- a/net/xpon/omci/agent.c
++++ b/net/xpon/omci/agent.c
+@@ -2646,4 +2646,6 @@
+ 	ret = omci_agent_populate_defaults(odev);
++	if (!ret)
++		omci_agent_refresh_identity_locked(agent);
+ 	if (!ret)
+ 		ret = omci_agent_seed_profile_locked(odev,
+ 						     agent->profile_effective);
