@@ -1,4 +1,4 @@
-Subject: [PATCH] net: airoha: bind a VEIP service GEM port to a data T-CONT
+Subject: [PATCH] net: airoha: bind a VEIP service GEM port to a data T-CONT after it exists
 
 Huawei OLTs model a router-mode WAN as a virtual Ethernet interface point
 (class 329) reached through a MAC bridge port whose TP type is VEIP. The
@@ -6,50 +6,73 @@ service GEM port that carries it (class 268) is created with the GEM
 interworking TP pointer left empty, so its T-CONT reference reads 0x0000.
 Because no class 266 exists for that port, the OMCI service normalisation
 never produces a rule and the port has no data path at all: every OMCI
-transaction succeeds, yet nothing is ever classified onto it, while the
-OLT does configure a data T-CONT for upstream traffic.
+transaction succeeds and the OLT does assign a data alloc-id for upstream,
+yet nothing is ever classified onto the port.
 
-Give such a port the first data T-CONT and a classified rule per candidate
-WAN VLAN, so userspace can tell which VLAN the OLT answers on. No untagged
-default rule: on the shared pon0 device a default rule reflects every
-received frame, multicast included, back onto the same GEM port.
+The class 268 CREATE also lands before the class 262 SET that programs the
+T-CONT, so a rule built at CREATE time references a channel with no alloc-id
+yet. Record the port and rebuild the rule a moment later, once OMCI has
+assigned the allocation, probing the usual WAN VLANs.
 
 --- a/drivers/net/ethernet/airoha/airoha_xpon.c
 +++ b/drivers/net/ethernet/airoha/airoha_xpon.c
-@@ -1990,7 +1990,37 @@ int airoha_gpon_omci_hw_set_gem_port(void *hw_priv, u16 entity_id,
+@@ -1984,3 +1984,32 @@
++static struct xpon_priv *veip_wan_priv;
++static u16 veip_wan_gem;
++static bool veip_wan_work_ready;
++static struct delayed_work veip_wan_work;
++
++static void airoha_veip_wan_install(struct work_struct *work)
++{
++	static const u16 vlans[] = { 41, 46, 48 };
++	struct xpon_priv *priv = veip_wan_priv;
++	unsigned int i;
++
++	if (!priv || !veip_wan_gem)
++		return;
++	for (i = 0; i < 3; i++) {
++		struct airoha_xpon_service_cfg cfg = {
++			.cookie = 0x76656970 + i,
++			.gem_port_id = veip_wan_gem,
++			.tcont = 1,
++			.vlan_id = vlans[i],
++			.vlan_valid = true,
++		};
++
++		if (!airoha_eth_xpon_add_service(priv->gdm_dev, &cfg))
++			dev_info(priv->dev,
++				 "GPON VEIP WAN: GEM %u bound to T-CONT 1 VLAN %u\n",
++				 veip_wan_gem, vlans[i]);
++	}
++}
++
+ int airoha_gpon_omci_hw_set_gem_port(void *hw_priv, u16 entity_id,
+ 				     u16 gem_port_id, u16 tcont_entity_id,
+ 				     u8 direction, bool valid, bool encrypted)
+@@ -2000,7 +2029,27 @@ int airoha_gpon_omci_hw_set_gem_port(void *hw_priv, u16 entity_id,
  	dev_info(priv->dev,
  		 "OMCI GEM port %u %s (ME %#x T-CONT %#x direction %u)\n",
  		 gem_port_id, valid ? "enabled" : "disabled", entity_id,
  		 tcont_entity_id, direction);
 +	/*
-+	 * A VEIP-backed WAN arrives on a service GEM port that has no GEM
-+	 * interworking TP, so its T-CONT reference is empty and the service
-+	 * normalisation cannot build a rule for it. Bind it to the first
-+	 * data T-CONT and probe the usual WAN VLANs, so userspace can tell
-+	 * which one the OLT answers on.
++	 * The OLT models a router-mode WAN as a VEIP whose traffic rides a
++	 * service GEM port without a GEM interworking TP, so the port has no
++	 * T-CONT reference and the service normalisation builds nothing.
++	 *
++	 * Its class 268 CREATE lands before the class 262 SET that programs
++	 * the T-CONT, so a rule added here would reference a channel without
++	 * an alloc-id. Record the port and let a short delay rebuild the
++	 * rule once OMCI has assigned the upstream allocation.
 +	 */
 +	if (valid && !tcont_entity_id) {
-+		static const u16 wan_vlans[] = { 41, 46, 48 };
-+		unsigned int i;
-+
-+		for (i = 0; i < 3; i++) {
-+			struct airoha_xpon_service_cfg cfg = {
-+				.cookie = 0x76656970 + i,
-+				.gem_port_id = gem_port_id,
-+				.tcont = 1,
-+				.vlan_id = wan_vlans[i],
-+				.vlan_valid = true,
-+			};
-+
-+			if (!airoha_eth_xpon_add_service(priv->gdm_dev, &cfg))
-+				dev_info(priv->dev,
-+					 "GPON VEIP WAN: GEM %u bound to T-CONT 1 VLAN %u\n",
-+					 gem_port_id, wan_vlans[i]);
++		veip_wan_priv = priv;
++		veip_wan_gem = gem_port_id;
++		if (!veip_wan_work_ready) {
++			INIT_DELAYED_WORK(&veip_wan_work,
++					  airoha_veip_wan_install);
++			veip_wan_work_ready = true;
 +		}
-+		mutex_lock(&priv->link_state_lock);
-+		__set_bit(gem_port_id, priv->service_gems);
-+		mutex_unlock(&priv->link_state_lock);
-+		gpon_refresh_netdev_link(priv, false);
++		schedule_delayed_work(&veip_wan_work, 5 * HZ);
 +	}
  	return 0;
  }
