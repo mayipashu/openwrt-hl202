@@ -31,16 +31,8 @@ T-CONT, queue and VLAN a frame actually left on.
  			msg0 |= QDMA_ETH_TXMSG_OAM_MASK;
 --- a/drivers/net/ethernet/airoha/airoha_eth.c
 +++ b/drivers/net/ethernet/airoha/airoha_eth.c
-@@ -3900,2 +3900,49 @@
+@@ -3900,2 +3900,41 @@
  			skb_push(q->skb, ETH_HLEN);
-+			{
-+				/*
-+				 * Report the first non-multicast frames only:
-+				 * multicast is the IPTV stream and would
-+				 * drown the log. Unicast or broadcast traffic
-+				 * here proves a subscriber service is
-+				 * actually being delivered to this ONU.
-+				 */
 +			{
 +				/*
 +				 * Report a tagged frame for every (GEM, VLAN)
@@ -81,4 +73,5 @@ T-CONT, queue and VLAN a frame actually left on.
 +				}
 +			}
  			consumed = airoha_xpon_receive_data(dev, q->skb, channel, gem);
+
 
