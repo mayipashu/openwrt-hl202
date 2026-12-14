@@ -16,7 +16,7 @@ assigned the allocation, probing the usual WAN VLANs.
 
 --- a/drivers/net/ethernet/airoha/airoha_xpon.c
 +++ b/drivers/net/ethernet/airoha/airoha_xpon.c
-@@ -1984,3 +1984,96 @@
+@@ -1984,3 +1984,105 @@
 +static struct xpon_priv *veip_wan_priv;
 +static u16 veip_wan_gem;
 +static bool veip_wan_work_ready;
@@ -40,22 +40,31 @@ assigned the allocation, probing the usual WAN VLANs.
 +	n = sscanf(val, "%7s %u %u %u", op, &gem, &tcont, &vlan);
 +	if (n < 2)
 +		return -EINVAL;
++	/*
++	 * The cookie has to identify the (GEM, VLAN) pair: keying it on the GEM
++	 * alone make a second VLAN rule on the same port collide with the first,
++	 * and made "del" remove every rule of that port.
++	 */
 +	if (!strcmp(op, "add")) {
 +		cfg.gem_port_id = gem;
 +		cfg.tcont = tcont ? tcont : 1;
-+		cfg.cookie = 0x77616e00 | (gem & 0xff);
 +		if (vlan) {
 +			cfg.vlan_id = vlan;
 +			cfg.vlan_valid = true;
++			cfg.cookie = 0x76000000 | ((gem & 0xff) << 12) |
++				     (vlan & 0xfff);
 +		} else {
 +			cfg.default_service = true;
++			cfg.cookie = 0x77000000 | (gem & 0xff);
 +		}
 +		ret = airoha_eth_xpon_add_service(priv->gdm_dev, &cfg);
 +	} else if (!strcmp(op, "del")) {
++		u32 cookie;
 +		u16 out;
 +
-+		ret = airoha_eth_xpon_del_service(priv->gdm_dev,
-+						  0x77616e00 | (gem & 0xff),
++		cookie = vlan ? (0x76000000 | ((gem & 0xff) << 12) |
++				 (vlan & 0xfff)) : (0x77000000 | (gem & 0xff));
++		ret = airoha_eth_xpon_del_service(priv->gdm_dev, cookie,
 +						  &out) ? -ENOENT : 0;
 +	} else {
 +		return -EINVAL;
@@ -141,3 +150,4 @@ assigned the allocation, probing the usual WAN VLANs.
  	return 0;
  }
  
+

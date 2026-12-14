@@ -1,0 +1,20 @@
+#!/bin/sh
+# 默认开启无线，SSID openwrt，密码 88888888
+
+[ -f /etc/config/wireless ] || exit 0
+
+# 打开所有 radio
+for r in $(uci -q show wireless | sed -n 's/^wireless\.\(radio[0-9][0-9]*\)=.*/\1/p'); do
+	uci -q set wireless.$r.disabled='0'
+done
+
+# 每个 SSID 统一名称与密码
+for s in $(uci -q show wireless | sed -n 's/^wireless\.\([^.=]*\)=wifi-iface$/\1/p'); do
+	uci -q set wireless.$s.disabled='0'
+	uci -q set wireless.$s.ssid='openwrt'
+	uci -q set wireless.$s.encryption='psk2'
+	uci -q set wireless.$s.key='88888888'
+done
+
+uci -q commit wireless
+exit 0

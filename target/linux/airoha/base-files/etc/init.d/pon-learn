@@ -1,55 +1,88 @@
 #!/bin/sh /etc/rc.common
 #
-# Learn which GEM port carries which subscriber VLAN.
+# Map subscriber VLANs onto the GEM ports the OLT announces with PLOAM
+# Encrypted_Port-ID (those profiles describe only the multicast GEM port with
+# OMCI, so the driver's MIB-driven normalisation builds nothing for them).
 #
-# Some OLTs do not describe the subscriber GEM ports with OMCI (class 268 plus
-# the 266/171 interworking entities); they only announce the ports with PLOAM
-# Encrypted_Port-ID and put exactly one VLAN on each, tagged on the wire.
-# The driver logs the GEM and VLAN of the first non-multicast frames it
-# receives, which is enough to derive the mapping without operator input.
-#
-# The driver's own rules are installed per port and cannot be addressed from
-# here, so this only adds the exact (gem, vlan) rules through wan_ctl. The
-# classifier prefers an exact VLAN match over the wildcard, so the learned
-# rules take precedence as soon as they exist.
+# Bootstrap pairs the VLANs this device is configured for (uci network
+# devices) with the announced ports in announcement order. That guess is then
+# corrected by observation: the driver logs one tagged frame per (GEM, VLAN)
+# pair, and such a frame proves which port really carries that VLAN.
 #
 START=99
 USE_PROCD=0
 
 WANCTL=/sys/module/airoha_eth/parameters/wan_ctl
 
-learn_once() {
-	[ -w "$WANCTL" ] || return 1
+add_rule() {
+	echo "add $1 1 $2" > "$WANCTL" 2>/dev/null
+}
+
+del_rule() {
+	echo "del $1 0 $2" > "$WANCTL" 2>/dev/null
+}
+
+announced_gems() {
 	dmesg 2>/dev/null \
-		| sed -n 's/.*xPON RX uni gem=\([0-9][0-9]*\).*vlan=\([0-9][0-9]*\).*/\1 \2/p' \
-		| sort -u \
-		| while read -r gem vlan; do
-			[ "$vlan" = "65535" ] && continue
-			[ "$vlan" -ge 1 ] 2>/dev/null || continue
-			[ "$vlan" -le 4094 ] 2>/dev/null || continue
-			echo "add $gem 1 $vlan" > "$WANCTL" 2>/dev/null
-			logger -t pon-learn "GEM $gem carries VLAN $vlan"
-		done
-	return 0
+		| sed -n 's/.*announced GEM \([0-9][0-9]*\).*/\1/p' \
+		| awk '!seen[$0]++'
+}
+
+configured_vlans() {
+	# VLANs this device is configured to use, from explicit vid entries and
+	# from pon0.<vid> device references.
+	{
+		uci -q show network 2>/dev/null \
+			| sed -n "s/.*\.vid='\([0-9][0-9]*\)'.*/\1/p"
+		uci -q show network 2>/dev/null \
+			| sed -n "s/.*\.device='pon0\.\([0-9][0-9]*\)'.*/\1/p"
+	} | awk '!seen[$0]++' | awk '$1 >= 1 && $1 <= 4094'
+}
+
+learned_pairs() {
+	dmesg 2>/dev/null \
+		| sed -n 's/.*xPON RX tag gem=\([0-9][0-9]*\).*vlan=\([0-9][0-9]*\).*/\1:\2/p' \
+		| awk '!seen[$0]++'
 }
 
 start() {
 	(
-		# Let OMCI finish and let the OLT start sending its periodic
-		# frames on every service GEM port.
-		sleep 50
-		last=""
+		sleep 45
+		[ -w "$WANCTL" ] || exit 0
+
+		gems=$(announced_gems | tr '\n' ' ')
+		vlans=$(configured_vlans | tr '\n' ' ')
+		logger -t pon-learn "announced GEM: ${gems:-none}; configured VLAN: ${vlans:-none}"
+
+		# Bootstrap: pair them in order so the ports are usable at all.
+		set -- $gems
+		gi=0
+		for v in $vlans; do
+			eval "g=\${$((gi + 1))}"
+			[ -n "$g" ] || break
+			add_rule "$g" "$v"
+			logger -t pon-learn "bootstrap GEM $g -> VLAN $v"
+			gi=$((gi + 1))
+		done
+
+		# Observation wins: a tagged frame on a port proves the mapping.
 		i=0
 		while [ "$i" -lt 30 ]; do
-			learn_once
-			now=$(dmesg 2>/dev/null \
-				| sed -n 's/.*xPON RX uni gem=\([0-9][0-9]*\).*vlan=\([0-9][0-9]*\).*/\1:\2/p' \
-				| sort -u | tr '\n' ' ')
-			[ -n "$now" ] && [ "$now" = "$last" ] && break
-			last="$now"
+			for pair in $(learned_pairs); do
+				g=${pair%%:*}
+				v=${pair##*:}
+				[ "$v" -ge 1 ] 2>/dev/null || continue
+				[ "$v" -le 4094 ] 2>/dev/null || continue
+				add_rule "$g" "$v"
+				# Drop the same VLAN from the other announced ports.
+				for other in $gems; do
+					[ "$other" = "$g" ] && continue
+					del_rule "$other" "$v"
+				done
+			done
 			i=$((i + 1))
 			sleep 10
 		done
-		logger -t pon-learn "final mapping: ${last:-none}"
+		logger -t pon-learn "final mapping: $(learned_pairs | tr '\n' ' ')"
 	) &
 }

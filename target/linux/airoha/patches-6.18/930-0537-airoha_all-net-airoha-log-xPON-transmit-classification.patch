@@ -31,7 +31,7 @@ T-CONT, queue and VLAN a frame actually left on.
  			msg0 |= QDMA_ETH_TXMSG_OAM_MASK;
 --- a/drivers/net/ethernet/airoha/airoha_eth.c
 +++ b/drivers/net/ethernet/airoha/airoha_eth.c
-@@ -3900,2 +3900,30 @@
+@@ -3900,2 +3900,49 @@
  			skb_push(q->skb, ETH_HLEN);
 +			{
 +				/*
@@ -41,24 +41,44 @@ T-CONT, queue and VLAN a frame actually left on.
 +				 * here proves a subscriber service is
 +				 * actually being delivered to this ONU.
 +				 */
-+				static atomic_t rx_uni_logged =
-+					ATOMIC_INIT(0);
++			{
++				/*
++				 * Report a tagged frame for every (GEM, VLAN)
++				 * pair once. The OLT's unsolicited frames are
++				 * IGMP queries, i.e. multicast, and they are
++				 * exactly what tells userspace which VLAN each
++				 * announced GEM port carries; an earlier
++				 * version filtered multicast out and therefore
++				 * could never learn the mapping.
++				 */
++				static u16 rx_seen[64][2];
++				static unsigned int rx_seen_count;
 +				struct ethhdr *eh =
 +					(struct ethhdr *)q->skb->data;
 +
-+				if (!is_multicast_ether_addr(eh->h_dest) &&
-+				    atomic_inc_return(&rx_uni_logged) <= 400) {
-+					u16 vid = 0xffff;
++				if (eh->h_proto == htons(ETH_P_8021Q) ||
++				    eh->h_proto == htons(ETH_P_8021AD)) {
++					u16 vid = ntohs(*(__be16 *)((u8 *)eh + ETH_HLEN)) &
++						  VLAN_VID_MASK;
++					unsigned int i;
 +
-+					if (eh->h_proto == htons(ETH_P_8021Q) ||
-+					    eh->h_proto == htons(ETH_P_8021AD))
-+						vid = ntohs(*(__be16 *)((u8 *)eh + ETH_HLEN)) &
-+						      VLAN_VID_MASK;
-+					netdev_info(netdev,
-+						    "xPON RX uni gem=%u chan=%u vlan=%u proto=%#06x len=%u\n",
-+						    gem, channel, vid,
-+						    ntohs(eh->h_proto),
-+						    q->skb->len);
++					for (i = 0; i < rx_seen_count; i++)
++						if (rx_seen[i][0] == gem &&
++						    rx_seen[i][1] == vid)
++							break;
++					if (i == rx_seen_count) {
++						if (rx_seen_count < 64) {
++							rx_seen[rx_seen_count][0] = gem;
++							rx_seen[rx_seen_count][1] = vid;
++							rx_seen_count++;
++						}
++						netdev_info(netdev,
++							    "xPON RX tag gem=%u chan=%u vlan=%u tpid=%#06x len=%u\n",
++							    gem, channel, vid,
++							    ntohs(eh->h_proto),
++							    q->skb->len);
++					}
 +				}
 +			}
  			consumed = airoha_xpon_receive_data(dev, q->skb, channel, gem);
+
