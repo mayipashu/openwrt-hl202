@@ -15,7 +15,7 @@ announced port.
 
 --- a/drivers/net/ethernet/airoha/airoha_xpon.c
 +++ b/drivers/net/ethernet/airoha/airoha_xpon.c
-@@ -1777,9 +1777,99 @@ static void gpon_cb_set_gem_encryption(void *hw_priv, u16 port_id,
+@@ -1777,6 +1777,63 @@ static void gpon_cb_set_gem_encryption(void *hw_priv, u16 port_id,
  	if (port_id && encrypt_mode == 3)
  		__set_bit(port_id, priv->encrypted_gems);
  	else
@@ -73,46 +73,12 @@ announced port.
 +				 port_id);
 +		mutex_lock(&priv->link_state_lock);
 +		__set_bit(port_id, priv->service_gems);
-+			veip_wan_priv = priv;
++		veip_wan_priv = priv;
 +		mutex_unlock(&priv->link_state_lock);
 +		gpon_refresh_netdev_link(priv, false);
 +	}
-+
  	ret = gpon_set_gem_port_hw(priv, port_id, true,
  				   test_bit(port_id, priv->encrypted_gems));
- 	if (ret)
- 		dev_err(priv->dev, "failed\n");
- }
-+/*
-+ * Userspace has to map VLANs onto the announced ports, and reading the port
-+ * list back from the kernel log is unreliable because the ring buffer wraps.
-+ * Expose the ports the driver actually bound a service to.
-+ */
-+static int gem_ports_get(char *buf, const struct kernel_param *kp)
-+{
-+	struct xpon_priv *priv = veip_wan_priv;
-+	int n = 0, i;
-+
-+	if (!priv)
-+		return 0;
-+	mutex_lock(&priv->link_state_lock);
-+	for (i = 0; i < 4096 && n < PAGE_SIZE - 16; i++) {
-+		if (!test_bit(i, priv->service_gems))
-+			continue;
-+		/* 0x0fff is the multicast GEM port described by OMCI. */
-+		if (i == 0x0fff)
-+			continue;
-+		n += scnprintf(buf + n, PAGE_SIZE - n, "%d ", i);
-+	}
-+	mutex_unlock(&priv->link_state_lock);
-+	if (n)
-+		buf[n - 1] = '\n';
-+	return n;
-+}
-+
-+static const struct kernel_param_ops gem_ports_ops = {
-+	.get = gem_ports_get,
-+};
-+module_param_cb(gem_ports, &gem_ports_ops, NULL, 0444);
-+MODULE_PARM_DESC(gem_ports, "GEM ports the driver bound a service to");
+
+
 

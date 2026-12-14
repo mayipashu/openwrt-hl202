@@ -16,7 +16,7 @@ assigned the allocation, probing the usual WAN VLANs.
 
 --- a/drivers/net/ethernet/airoha/airoha_xpon.c
 +++ b/drivers/net/ethernet/airoha/airoha_xpon.c
-@@ -1984,3 +1984,105 @@
+@@ -1984,3 +1984,138 @@
 +static struct xpon_priv *veip_wan_priv;
 +static u16 veip_wan_gem;
 +static bool veip_wan_work_ready;
@@ -75,6 +75,39 @@ assigned the allocation, probing the usual WAN VLANs.
 +}
 +static const struct kernel_param_ops wan_ctl_ops = { .set = wan_ctl_set };
 +module_param_cb(wan_ctl, &wan_ctl_ops, NULL, 0200);
++
++/*
++ * Userspace maps VLANs onto the announced ports, so it has to know which
++ * ports those are. The list cannot be read from the kernel log reliably
++ * (the ring buffer wraps), hence the read-only parameter.
++ */
++static int gem_ports_get(char *buf, const struct kernel_param *kp)
++{
++	struct xpon_priv *priv = veip_wan_priv;
++	int n = 0, i;
++
++	if (!priv)
++		return 0;
++	mutex_lock(&priv->link_state_lock);
++	for (i = 0; i < 4096 && n < PAGE_SIZE - 16; i++) {
++		if (!test_bit(i, priv->service_gems))
++			continue;
++		/* 0x0fff is the multicast GEM port described by OMCI. */
++		if (i == 0x0fff)
++			continue;
++		n += scnprintf(buf + n, PAGE_SIZE - n, "%d ", i);
++	}
++	mutex_unlock(&priv->link_state_lock);
++	if (n)
++		buf[n - 1] = '\n';
++	return n;
++}
++
++static const struct kernel_param_ops gem_ports_ops = {
++	.get = gem_ports_get,
++};
++module_param_cb(gem_ports, &gem_ports_ops, NULL, 0444);
++MODULE_PARM_DESC(gem_ports, "GEM ports the driver bound a service to");
 +
 +static void airoha_veip_wan_install(struct work_struct *work)
 +{
@@ -150,4 +183,5 @@ assigned the allocation, probing the usual WAN VLANs.
  	return 0;
  }
  
+
 
