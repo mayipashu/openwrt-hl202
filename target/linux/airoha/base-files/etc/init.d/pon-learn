@@ -1,18 +1,70 @@
 #!/bin/sh /etc/rc.common
 #
 # Map subscriber VLANs onto the GEM ports the OLT announces with PLOAM
-# Encrypted_Port-ID (those profiles describe only the multicast GEM port with
-# OMCI, so the driver's MIB-driven normalisation builds nothing for them).
+# Encrypted_Port-ID. Such profiles describe only the multicast GEM port with
+# OMCI, so the driver's MIB-driven normalisation builds no subscriber path.
 #
-# Bootstrap pairs the VLANs this device is configured for (uci network
-# devices) with the announced ports in announcement order. That guess is then
-# corrected by observation: the driver logs one tagged frame per (GEM, VLAN)
-# pair, and such a frame proves which port really carries that VLAN.
+# Two sources, in order:
+#   1. observed traffic - a tagged frame proves which port carries that VLAN;
+#   2. probing - a VLAN the OLT never sends unsolicited traffic on (a
+#      management VLAN only answers once the ONU talks to it) is tried on every
+#      announced port, and the port that produces a reply is kept.
+#
+# The result is persisted, so later boots skip the probing.
 #
 START=99
 USE_PROCD=0
 
 WANCTL=/sys/module/airoha_eth/parameters/wan_ctl
+GEMPORTS=/sys/module/airoha_eth/parameters/gem_ports
+MAPFILE=/etc/pon-mapping
+
+announced_gems() {
+	if [ -r "$GEMPORTS" ]; then
+		tr ' ' '\n' < "$GEMPORTS" | awk 'NF && !seen[$0]++'
+		return
+	fi
+	# Fallback for images without the parameter: the ring buffer may have
+	# wrapped, but the announcement is usually still there.
+	dmesg 2>/dev/null \
+		| sed -n 's/.*announced GEM \([0-9][0-9]*\).*/\1/p' \
+		| awk '!seen[$0]++'
+}
+
+# VLANs of the interfaces that carry a service. An interface sits either
+# directly on pon0.<vid> or on a bridge built from pon0.<vid> ports (the IPTV
+# service is bridged like that), so resolve both forms.
+service_vlans() {
+	local i d dev port
+	for i in $(uci -q show network 2>/dev/null \
+		   | sed -n 's/^network\.\([^.=]*\)=interface$/\1/p'); do
+		d=$(uci -q get "network.$i.device" 2>/dev/null)
+		[ -n "$d" ] || continue
+		case "$d" in
+		pon0.*)
+			echo "${d#pon0.}"
+			continue
+			;;
+		esac
+		# Not a VLAN device: find the device section with that name and
+		# use its bridge ports.
+		for dev in $(uci -q show network 2>/dev/null \
+			     | sed -n 's/^network\.\([^.=]*\)=device$/\1/p'); do
+			[ "$(uci -q get "network.$dev.name" 2>/dev/null)" = "$d" ] || continue
+			for port in $(uci -q get "network.$dev.ports" 2>/dev/null); do
+				case "$port" in
+				pon0.*) echo "${port#pon0.}" ;;
+				esac
+			done
+		done
+	done | awk '!seen[$0]++' | awk '$1 >= 1 && $1 <= 4094'
+}
+
+learned_pairs() {
+	dmesg 2>/dev/null \
+		| sed -n 's/.*xPON RX tag gem=\([0-9][0-9]*\).*vlan=\([0-9][0-9]*\).*/\1 \2/p' \
+		| awk '!seen[$0]++'
+}
 
 add_rule() {
 	echo "add $1 1 $2" > "$WANCTL" 2>/dev/null
@@ -22,67 +74,104 @@ del_rule() {
 	echo "del $1 0 $2" > "$WANCTL" 2>/dev/null
 }
 
-announced_gems() {
-	dmesg 2>/dev/null \
-		| sed -n 's/.*announced GEM \([0-9][0-9]*\).*/\1/p' \
-		| awk '!seen[$0]++'
+rx_of() {
+	cat "/sys/class/net/$1/statistics/rx_packets" 2>/dev/null || echo 0
 }
 
-configured_vlans() {
-	# VLANs this device is configured to use, from explicit vid entries and
-	# from pon0.<vid> device references.
-	{
-		uci -q show network 2>/dev/null \
-			| sed -n "s/.*\.vid='\([0-9][0-9]*\)'.*/\1/p"
-		uci -q show network 2>/dev/null \
-			| sed -n "s/.*\.device='pon0\.\([0-9][0-9]*\)'.*/\1/p"
-	} | awk '!seen[$0]++' | awk '$1 >= 1 && $1 <= 4094'
+# Send something the far end has to answer and report whether anything came
+# back. DHCP and PPPoE discovery are both tried: a service VLAN uses one or the
+# other, and either reply proves the port.
+probe() {
+	local ifc="pon0.$1" a b c
+
+	[ -e "/sys/class/net/$ifc" ] || return 1
+	ip link set "$ifc" up 2>/dev/null
+	ip -4 addr flush dev "$ifc" 2>/dev/null
+	a=$(rx_of "$ifc")
+
+	udhcpc -i "$ifc" -f -q -n -t 2 -T 2 >/dev/null 2>&1
+	b=$(rx_of "$ifc")
+	[ "$b" -gt "$a" ] 2>/dev/null && return 0
+
+	timeout 8 pppd plugin pppoe.so "$ifc" user probe password probe \
+		noauth noipdefault nodetach >/dev/null 2>&1
+	c=$(rx_of "$ifc")
+	[ "$c" -gt "$a" ] 2>/dev/null && return 0
+
+	return 1
 }
 
-learned_pairs() {
-	dmesg 2>/dev/null \
-		| sed -n 's/.*xPON RX tag gem=\([0-9][0-9]*\).*vlan=\([0-9][0-9]*\).*/\1:\2/p' \
-		| awk '!seen[$0]++'
+mapped_vlan() {
+	[ -f "$MAPFILE" ] || return 1
+	awk -v v="$1" '$2 == v { found = 1 } END { exit !found }' "$MAPFILE"
+}
+
+main() {
+	local gems vlan g pair i
+
+	# The announcement comes with the PLOAM state machine, well after the
+	# init scripts start; wait for it instead of assuming a fixed delay.
+	i=0
+	while [ "$i" -lt 60 ]; do
+		gems=$(announced_gems | tr '\n' ' ')
+		[ -n "$gems" ] && break
+		i=$((i + 1))
+		sleep 5
+	done
+	if [ -z "$gems" ]; then
+		logger -t pon-learn "no announced GEM port, nothing to map"
+		return 0
+	fi
+	[ -w "$WANCTL" ] || return 0
+	logger -t pon-learn "announced GEM: $gems"
+
+	# Observation first: the port a tagged frame arrived on is the port that
+	# carries that VLAN. Only announced ports qualify; the multicast GEM port
+	# keeps its wildcard or IPTV breaks.
+	for pair in $(learned_pairs); do
+		g=${pair% *}
+		vlan=${pair#* }
+		case " $gems " in
+		*" $g "*) ;;
+		*) continue ;;
+		esac
+		add_rule "$g" "$vlan"
+		for g in $gems; do
+			[ "$g" = "${pair% *}" ] && continue
+			del_rule "$g" "$vlan"
+		done
+		mapped_vlan "$vlan" || echo "${pair% *} $vlan" >> "$MAPFILE"
+		logger -t pon-learn "observed GEM ${pair% *} carries VLAN $vlan"
+	done
+
+	# Probe whatever is still unknown.
+	for vlan in $(service_vlans); do
+		mapped_vlan "$vlan" && continue
+		for g in $gems; do
+			add_rule "$g" "$vlan"
+			if probe "$vlan"; then
+				echo "$g $vlan" >> "$MAPFILE"
+				logger -t pon-learn "probed GEM $g carries VLAN $vlan"
+				break
+			fi
+			del_rule "$g" "$vlan"
+		done
+		if ! mapped_vlan "$vlan"; then
+			# Remember the negative result too: a VLAN that no port
+			# answers (the multicast VLAN, for instance) must not be
+			# probed again on every boot.
+			echo "- $vlan" >> "$MAPFILE"
+			logger -t pon-learn "VLAN $vlan: no port answered"
+		fi
+	done
+
+	logger -t pon-learn "mapping: $(tr '\n' ' ' < "$MAPFILE" 2>/dev/null)"
+	# Hand the interfaces back to netifd with the final mapping in place.
+	ifup WAN >/dev/null 2>&1
+	ifup tr069 >/dev/null 2>&1
+	ifup iptv >/dev/null 2>&1
 }
 
 start() {
-	(
-		sleep 45
-		[ -w "$WANCTL" ] || exit 0
-
-		gems=$(announced_gems | tr '\n' ' ')
-		vlans=$(configured_vlans | tr '\n' ' ')
-		logger -t pon-learn "announced GEM: ${gems:-none}; configured VLAN: ${vlans:-none}"
-
-		# Bootstrap: pair them in order so the ports are usable at all.
-		set -- $gems
-		gi=0
-		for v in $vlans; do
-			eval "g=\${$((gi + 1))}"
-			[ -n "$g" ] || break
-			add_rule "$g" "$v"
-			logger -t pon-learn "bootstrap GEM $g -> VLAN $v"
-			gi=$((gi + 1))
-		done
-
-		# Observation wins: a tagged frame on a port proves the mapping.
-		i=0
-		while [ "$i" -lt 30 ]; do
-			for pair in $(learned_pairs); do
-				g=${pair%%:*}
-				v=${pair##*:}
-				[ "$v" -ge 1 ] 2>/dev/null || continue
-				[ "$v" -le 4094 ] 2>/dev/null || continue
-				add_rule "$g" "$v"
-				# Drop the same VLAN from the other announced ports.
-				for other in $gems; do
-					[ "$other" = "$g" ] && continue
-					del_rule "$other" "$v"
-				done
-			done
-			i=$((i + 1))
-			sleep 10
-		done
-		logger -t pon-learn "final mapping: $(learned_pairs | tr '\n' ' ')"
-	) &
+	main >/dev/null 2>&1 &
 }
