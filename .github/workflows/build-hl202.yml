@@ -145,22 +145,20 @@ jobs:
       # 这里强制执行一次 toolchain/install：已就绪时是 no-op（秒级），不完整时补齐。
       - name: Ensure toolchain install is consistent
         run: |
-          # 先判断缓存里的工具链是否已经完整可用。make -q 退出码为 0 表示
-          # 无需任何动作，此时**不要**去 touch 构建状态（touch 会把一切标脏，
-          # 反而导致每次重装工具链，实测白耗 13~17 分钟）。
-          if make -q toolchain/install >/dev/null 2>&1; then
-            echo "toolchain/install 已是最新，跳过"
+          # 缓存恢复会保留文件原始 mtime（比新 checkout 的源码旧），所以
+          # `make -q toolchain/install` 必然判定过期，触发 touch + 重装，
+          # 每次白耗 12~18 分钟。缓存里工具链完整时直接用，不再判断。
+          #
+          # 只有工具链真的缺失（缓存未命中或首次构建）才安装。缓存 key 已按
+          # profile + feeds 版本 + 周 区分，工具链配置变更会换 key。
+          if ls staging_dir/toolchain-*/bin/*-openwrt-linux-*gcc >/dev/null 2>&1; then
+            echo "缓存中的工具链完整，跳过工具链步骤"
+            ls -d staging_dir/toolchain-*/bin >/dev/null 2>&1 && \
+              echo "  $(ls staging_dir/toolchain-*/bin/*-openwrt-linux-*gcc | head -1)"
             exit 0
           fi
 
-          # 缓存恢复会保留文件原始 mtime（比 checkout 出来的源码旧），
-          # 使工具链 stamp 被判定过期。仅在确实需要补齐时，才把构建状态
-          # 统一 touch 到当前时间，使其比源码新。
-          if [ -d build_dir ] || [ -d staging_dir ]; then
-            find build_dir/host* build_dir/toolchain-* staging_dir/host* staging_dir/tool* \
-              -print0 2>/dev/null | xargs -0 -r touch -h -c 2>/dev/null || true
-            echo "touched $(find build_dir/host* build_dir/toolchain-* staging_dir/host* staging_dir/tool* 2>/dev/null | wc -l) build-state files"
-          fi
+          echo "工具链缺失，开始安装"
           make toolchain/install -j$(nproc) || make toolchain/install -j1 V=s
 
       - name: Build firmware
