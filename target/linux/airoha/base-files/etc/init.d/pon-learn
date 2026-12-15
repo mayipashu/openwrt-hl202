@@ -66,13 +66,7 @@ main() {
 
 	# The announcement comes from the PLOAM state machine, after the init
 	# scripts run.
-	i=0
-	while [ "$i" -lt 60 ]; do
-		gems=$(announced_gems | tr '\n' ' ')
-		[ -n "$gems" ] && break
-		i=$((i + 1))
-		sleep 5
-	done
+	gems=$(announced_gems | tr '\n' ' ')
 	[ -n "$gems" ] && [ -w "$WANCTL" ] || return 0
 	logger -t pon-learn "announced GEM: $gems"
 
@@ -109,5 +103,18 @@ main() {
 }
 
 start() {
-	main >/dev/null 2>&1 &
+	(
+		# The PLOAM announcement only happens once the ONU registers, which
+		# can be long after boot (a late fibre connection, an OLT reset). Keep
+		# watching the announced port list instead of running once at boot.
+		last=""
+		while :; do
+			now=$(announced_gems | tr '\n' ' ')
+			if [ -n "$now" ] && [ "$now" != "$last" ]; then
+				main >/dev/null 2>&1
+				last="$now"
+			fi
+			sleep 10
+		done
+	) &
 }
