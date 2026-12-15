@@ -90,9 +90,7 @@ main() {
 	# Observation wins: the port a tagged frame arrived on carries that VLAN.
 	# Only announced ports qualify; the multicast GEM port keeps its wildcard
 	# or IPTV breaks.
-	for pair in $(observed_pairs); do
-		port=${pair% *}
-		vlan=${pair#* }
+	observed_pairs | while read -r port vlan; do
 		case " $gems " in
 		*" $port "*) ;;
 		*) continue ;;

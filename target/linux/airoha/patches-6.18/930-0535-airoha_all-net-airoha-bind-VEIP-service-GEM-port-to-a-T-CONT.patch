@@ -17,7 +17,7 @@ assigned the allocation, probing the usual WAN VLANs.
 --- a/drivers/net/ethernet/airoha/airoha_xpon.c
 +++ b/drivers/net/ethernet/airoha/airoha_xpon.c
 @@ -1984,3 +1984,135 @@
-+static struct xpon_priv *veip_wan_priv;
++struct xpon_priv *veip_wan_priv;
 +static u16 veip_wan_gem;
 +static bool veip_wan_work_ready;
 +static struct delayed_work veip_wan_work;
