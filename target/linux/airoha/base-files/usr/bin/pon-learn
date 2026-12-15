@@ -109,10 +109,14 @@ last=""
 failed=""
 while :; do
 	now=$(announced_gems | tr '\n' ' ')
-	if [ -z "$now" ]; then
+	# The announced list is never cleared by the driver, so the line state has
+	# to be observed separately: a lost carrier means re-registration will need
+	# the rules again (they are dropped with the PON epoch).
+	carrier=$(cat /sys/class/net/pon0/carrier 2>/dev/null || echo 0)
+	if [ "$carrier" != "1" ] || [ -z "$now" ]; then
 		last=""
 		failed=""
-		sleep 5
+		sleep 2
 		continue
 	fi
 	if [ "$now" != "$last" ] || [ -n "$failed" ]; then
