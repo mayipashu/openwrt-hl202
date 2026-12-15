@@ -16,7 +16,7 @@ assigned the allocation, probing the usual WAN VLANs.
 
 --- a/drivers/net/ethernet/airoha/airoha_xpon.c
 +++ b/drivers/net/ethernet/airoha/airoha_xpon.c
-@@ -1984,3 +1984,138 @@
+@@ -1984,3 +1984,135 @@
 +static struct xpon_priv *veip_wan_priv;
 +static u16 veip_wan_gem;
 +static bool veip_wan_work_ready;
@@ -81,23 +81,20 @@ assigned the allocation, probing the usual WAN VLANs.
 + * ports those are. The list cannot be read from the kernel log reliably
 + * (the ring buffer wraps), hence the read-only parameter.
 + */
++/*
++ * The ports the OLT announced, recorded by the announcement handler. They
++ * cannot be derived from veip_wan_priv: that pointer is only set when OMCI
++ * describes a service GEM port, which is exactly what such profiles skip.
++ */
++u16 xpon_port_list[8];
++unsigned int xpon_port_count;
++
 +static int gem_ports_get(char *buf, const struct kernel_param *kp)
 +{
-+	struct xpon_priv *priv = veip_wan_priv;
 +	int n = 0, i;
 +
-+	if (!priv)
-+		return 0;
-+	mutex_lock(&priv->link_state_lock);
-+	for (i = 0; i < 4096 && n < PAGE_SIZE - 16; i++) {
-+		if (!test_bit(i, priv->service_gems))
-+			continue;
-+		/* 0x0fff is the multicast GEM port described by OMCI. */
-+		if (i == 0x0fff)
-+			continue;
-+		n += scnprintf(buf + n, PAGE_SIZE - n, "%d ", i);
-+	}
-+	mutex_unlock(&priv->link_state_lock);
++	for (i = 0; i < xpon_port_count && i < 8 && n < PAGE_SIZE - 16; i++)
++		n += scnprintf(buf + n, PAGE_SIZE - n, "%u ", xpon_port_list[i]);
 +	if (n)
 +		buf[n - 1] = '\n';
 +	return n;
@@ -183,5 +180,6 @@ assigned the allocation, probing the usual WAN VLANs.
  	return 0;
  }
  
+
 
 
