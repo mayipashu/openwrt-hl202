@@ -1,0 +1,130 @@
+#!/bin/sh
+#
+# Bind subscriber VLANs to the GEM ports the OLT announced with PLOAM
+# Encrypted_Port-ID.
+#
+# A standard GPON OLT describes the services with OMCI (class 268 plus the
+# 266/171/130 interworking entities) and the driver builds the data path from
+# the MIB, exactly like pbs05/openwrt-pon-userspace derives it. Some OLTs only
+# announce the ports and leave the VLAN mapping implicit; for those, pair the
+# configured VLANs with the announced ports and correct the guess from received
+# frames, which are tagged with the VLAN the port really carries.
+#
+WANCTL=/sys/module/airoha_eth/parameters/wan_ctl
+GEMPORTS=/sys/module/airoha_eth/parameters/gem_ports
+
+announced_gems() {
+	[ -r "$GEMPORTS" ] && tr ' ' '\n' < "$GEMPORTS" | awk 'NF && !seen[$0]++'
+}
+
+# VLANs of the interfaces that carry a service: directly pon0.<vid>, or via a
+# bridge built from pon0.<vid> ports (the IPTV service is bridged like that).
+service_vlans() {
+	local i d dev port
+	for i in $(uci -q show network 2>/dev/null \
+		   | sed -n 's/^network\.\([^.=]*\)=interface$/\1/p'); do
+		d=$(uci -q get "network.$i.device" 2>/dev/null)
+		[ -n "$d" ] || continue
+		case "$d" in
+		pon0.*)
+			echo "${d#pon0.}"
+			continue
+			;;
+		esac
+		for dev in $(uci -q show network 2>/dev/null \
+			     | sed -n 's/^network\.\([^.=]*\)=device$/\1/p'); do
+			[ "$(uci -q get "network.$dev.name" 2>/dev/null)" = "$d" ] || continue
+			for port in $(uci -q get "network.$dev.ports" 2>/dev/null); do
+				case "$port" in
+				pon0.*) echo "${port#pon0.}" ;;
+				esac
+			done
+		done
+	done | awk '!seen[$0]++' | awk '$1 >= 1 && $1 <= 4094'
+}
+
+# Port a tagged frame arrived on is the port that carries its VLAN.
+observed_pairs() {
+	dmesg 2>/dev/null \
+		| sed -n 's/.*xPON RX tag gem=\([0-9][0-9]*\).*vlan=\([0-9][0-9]*\).*/\1 \2/p' \
+		| awk '!seen[$0]++'
+}
+
+# The kernel parameter returns its setter's error, and the shell reports a failed
+# write, so a failed rule can be detected and retried (the kernel is not ready
+# yet, typically because PLOAM has not assigned the allocation).
+add_rule() {
+	echo "add $1 1 $2" > "$WANCTL" 2>/dev/null
+}
+
+del_rule() {
+	echo "del $1 0 $2" > "$WANCTL" 2>/dev/null
+}
+
+main() {
+	local gems vlan g pair i failed=0
+
+	# The announcement comes from the PLOAM state machine, after the init
+	# scripts run.
+	gems=$(announced_gems | tr '\n' ' ')
+	[ -n "$gems" ] && [ -w "$WANCTL" ] || return 0
+	logger -t pon-learn "announced GEM: $gems"
+
+	# Pair the configured VLANs with the announced ports in order.
+	set -- $gems
+	g=1
+	for vlan in $(service_vlans); do
+		eval "port=\${$g}"
+		[ -n "$port" ] || break
+		add_rule "$port" "$vlan" || failed=1
+		logger -t pon-learn "GEM $port -> VLAN $vlan"
+		g=$((g + 1))
+	done
+
+	# Observation wins: the port a tagged frame arrived on carries that VLAN.
+	# Only announced ports qualify; the multicast GEM port keeps its wildcard
+	# or IPTV breaks.
+	observed_pairs | while read -r port vlan; do
+		case " $gems " in
+		*" $port "*) ;;
+		*) continue ;;
+		esac
+		add_rule "$port" "$vlan"
+		for g in $gems; do
+			[ "$g" = "$port" ] && continue
+			del_rule "$g" "$vlan"
+		done
+		logger -t pon-learn "observed GEM $port carries VLAN $vlan"
+	done
+
+	ifup WAN >/dev/null 2>&1
+	ifup tr069 >/dev/null 2>&1
+	ifup iptv >/dev/null 2>&1
+	return $failed
+}
+
+# Resident loop: reconcile whenever the announced port list changes, retry once a
+# second until the kernel accepts the rules, and reset when the line drops.
+last=""
+failed=""
+while :; do
+	now=$(announced_gems | tr '\n' ' ')
+	if [ -z "$now" ]; then
+		last=""
+		failed=""
+		sleep 5
+		continue
+	fi
+	if [ "$now" != "$last" ] || [ -n "$failed" ]; then
+		if main >/dev/null 2>&1; then
+			last="$now"
+			failed=""
+			sleep 5
+		else
+			failed="1"
+			sleep 1
+		fi
+		continue
+	fi
+	sleep 5
+done
