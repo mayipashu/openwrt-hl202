@@ -1,0 +1,837 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: luci-app-xpon\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: htdocs/luci-static/resources/xpon/mib.js:195
+msgid "%d object(s)"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:56
+msgid "%s failed: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/mib/gpon.js:8
+msgid "ANI and GPON-facing managed entities."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:72
+msgid "Accepted by the kernel as the configured serial representation."
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:211
+msgid "Actions"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:177
+msgid "Active quirks"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:159
+msgid "Agent enabled"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:160
+msgid "Agent operational"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:186
+msgid "Agent responses"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:76
+msgid "All origins"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:50
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:162
+msgid "Allow OLT-requested reboot"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:40
+msgid "Allow interoperability fallbacks for OLT behavior not covered by the strict standard path."
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:138
+msgid "An even number of hexadecimal digits; 0x prefix is optional."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/profiles.js:92
+msgid "Apply"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/profiles.js:79
+msgid "Apply OMCI profile"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/profiles.js:96
+msgid "Apply profile"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/profiles.js:80
+msgid "Apply “%s” and immediately push the resulting identity/configuration to the kernel OMCI agent?"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:23
+msgid "Assigned LLID"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:138
+msgid "Attribute data"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:137
+msgid "Attribute mask"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:55
+msgid "Auto detect"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:20
+msgid "Auto select a single xPON device"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:193
+msgid "BOSA alarms"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:192
+msgid "BOSA bias current"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:191
+msgid "BOSA temperature"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:191
+msgid "BOSA voltage"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/mib/bridge.js:8
+msgid "Bridge / UNI"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/profiles.js:100
+msgid "Built-in profiles are structured data handled by the rpcd ucode backend; no profile shell scripts or command wrappers are executed."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/profiles.js:82
+#: htdocs/luci-static/resources/xpon/mib.js:140
+#: htdocs/luci-static/resources/xpon/mib.js:173
+msgid "Cancel"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:163
+msgid "Capabilities"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/status.js:46
+#: htdocs/luci-static/resources/view/xpon/status.js:64
+msgid "Carrier"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:156
+msgid "Channel and agent"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:135
+#: htdocs/luci-static/resources/xpon/mib.js:205
+msgid "Class"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:44
+msgid "Configure local registration instances. The OLT assigns wire LLIDs; registration and protocol processing remain in the kernel."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:174
+msgid "Configured profile"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:33
+msgid "Counters are lifetime software OAM transport counters. MPCP registration does not indicate OAM discovery, authentication or service readiness."
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:163
+msgid "Create"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:131
+#: htdocs/luci-static/resources/xpon/mib.js:254
+msgid "Create MIB object"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:133
+msgid "Creation uses the existing MIB set RPC. The class must be active in the kernel catalog."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:56
+#: htdocs/luci-static/resources/view/xpon/config.js:62
+msgid "DASAN"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:210
+msgid "Data"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:96
+msgid "Decimal or hexadecimal byte value. Leave empty to retain the current kernel value."
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:136
+#: htdocs/luci-static/resources/xpon/mib.js:137
+msgid "Decimal or hexadecimal value from 0 to 65535."
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:70
+#: htdocs/luci-static/resources/xpon/mib.js:77
+msgid "Default / seed"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:158
+msgid "Default GEM port"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:184
+#: htdocs/luci-static/resources/xpon/mib.js:227
+msgid "Delete"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:169
+msgid "Delete MIB object"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:170
+msgid "Delete class %d, entity 0x%s? This operation updates the live kernel MIB and cannot be undone except by recreating or resetting the object."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:16
+#: htdocs/luci-static/resources/view/xpon/status.js:42
+msgid "Device"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:31
+msgid "Device: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:22
+msgid "Disabled"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:61
+msgid "Do not force"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:190
+msgid "Downstream FEC"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:186
+msgid "Duplicates"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:46
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:161
+msgid "Dying gasp"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:43
+msgid "EPON"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:225
+msgid "Edit"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:131
+msgid "Edit MIB object"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:175
+msgid "Effective profile"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:33
+msgid "Enable baseline agent"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:51
+msgid "Enable registration"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:24
+#: htdocs/luci-static/resources/view/xpon/status.js:64
+msgid "Enabled"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/status.js:56
+msgid "Endpoints"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:206
+msgid "Entity"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:136
+msgid "Entity ID"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:87
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:171
+msgid "Equipment ID"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/mib/bridge.js:8
+msgid "Ethernet UNI, bridge, VLAN and datapath managed entities."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/status.js:50
+#: htdocs/luci-static/resources/view/xpon/status.js:62
+msgid "Ethernet UNIs"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/profiles.js:7
+msgid "Failed to apply OMCI profile: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:161
+msgid "Fake OMCI"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:187
+msgid "Fake responses"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:42
+msgid "Fake unsupported OMCI responses"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:56
+#: htdocs/luci-static/resources/view/xpon/config.js:62
+msgid "FiberHome"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:60
+msgid "Force OLT profile"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:176
+msgid "Forced profile"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/mib/gpon.js:8
+msgid "GPON"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:69
+msgid "GPON serial number"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:55
+#: htdocs/luci-static/resources/view/xpon/config.js:61
+msgid "Generic"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:73
+#: htdocs/luci-static/resources/xpon/mib.js:80
+msgid "Hardware"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:78
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:168
+msgid "Hardware version"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:128
+msgid "Hex bytes without separators (maximum 64 bytes)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:56
+#: htdocs/luci-static/resources/view/xpon/config.js:62
+msgid "Huawei"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/status.js:58
+#: htdocs/luci-static/resources/view/xpon/status.js:64
+msgid "ID"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/status.js:58
+#: htdocs/luci-static/resources/view/xpon/status.js:64
+msgid "Interface"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:157
+#: htdocs/luci-static/resources/view/xpon/status.js:43
+msgid "Interface index"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:152
+msgid "Invalid class, entity, mask, or attribute data. Data is limited to 64 bytes of hexadecimal."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/mib/inventory.js:8
+msgid "Inventory"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:102
+msgid "Keep kernel value"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:21
+msgid "Leave empty only when one xPON device is present. The interface index is resolved at runtime."
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:71
+msgid "Local"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:79
+msgid "Local edits"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:23
+msgid "Local link"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:48
+msgid "Local link ID"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:45
+msgid "Local links"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/status.js:48
+msgid "Loss of signal"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:181
+msgid "MIB and OMCI traffic"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:182
+msgid "MIB data sync"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:182
+msgid "MIB delete"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:159
+msgid "MIB object created successfully."
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:180
+msgid "MIB object deleted successfully."
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:159
+msgid "MIB object updated successfully."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:56
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:182
+msgid "MIB objects"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:161
+msgid "MIB write"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:23
+msgid "MPCP state"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/mib/other.js:8
+msgid "Managed entities that are not part of the primary inventory, GPON, bridge or multicast groups."
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:207
+msgid "Managed entity"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:209
+msgid "Mask"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/mib/multicast.js:8
+msgid "Multicast"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/mib/multicast.js:8
+msgid "Multicast and IGMP-related managed entities."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:27
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:12
+#: htdocs/luci-static/resources/view/xpon/status.js:12
+msgid "No"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:199
+msgid "No MIB objects match this category and origin filter."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/profiles.js:43
+msgid "No built-in profiles are available."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/status.js:21
+msgid "No objects reported"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:55
+#: htdocs/luci-static/resources/view/xpon/config.js:61
+msgid "Nokia / Alcatel-Lucent"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:101
+msgid "None"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:54
+msgid "Not operational"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:24
+msgid "OAM RX frames"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:24
+msgid "OAM TX frames"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:178
+msgid "OLT equipment ID"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:173
+msgid "OLT interoperability"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:54
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:55
+msgid "OLT profile"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:178
+msgid "OLT vendor ID"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:179
+msgid "OLT version"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:94
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:171
+msgid "OMCC version"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:23
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:54
+msgid "OMCI agent"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:159
+msgid "OMCI channel up"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:27
+msgid "OMCI device"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/profiles.js:43
+#: htdocs/luci-static/resources/view/xpon/omci/profiles.js:99
+msgid "OMCI profiles"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:153
+msgid "OMCI status"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:158
+msgid "ONU ID"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:65
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:165
+msgid "ONU identity"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/mib/inventory.js:8
+msgid "ONU inventory, identity and management managed entities."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:101
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:166
+#: htdocs/luci-static/resources/view/xpon/status.js:49
+msgid "ONU type"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:241
+msgid "Object origin is reported explicitly by Linux OMCI UAPI v13; no userspace inference is used."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:54
+msgid "Operational"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:189
+msgid "Optical telemetry"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:208
+msgid "Origin"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:244
+msgid "Origin filter"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/mib/other.js:8
+msgid "Other MIB objects"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/status.js:44
+msgid "PON mode"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:19
+msgid "PON network device"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:53
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:157
+msgid "PON state"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:37
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:160
+msgid "Permissive mode"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:14
+msgid "Persistent userspace overrides for the in-kernel OMCI agent. OMCI settings apply to GPON and XGS-PON. Every UCI commit of this configuration is applied automatically through the native C binding. Empty identity fields leave the value supplied by the kernel, device tree, NVMEM or driver unchanged."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/profiles.js:103
+msgid "Profile"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/profiles.js:89
+msgid "Profile “%s” applied successfully."
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:72
+#: htdocs/luci-static/resources/xpon/mib.js:78
+msgid "Provisioned by OLT"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/status.js:58
+msgid "Queue"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:183
+msgid "RX bytes"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:184
+msgid "RX dropped"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:193
+msgid "RX optical power"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:183
+msgid "RX packets"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:256
+msgid "Refresh"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:22
+msgid "Registered"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:22
+msgid "Registering"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/status.js:45
+msgid "Registration"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/profiles.js:74
+msgid "Required field is empty: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:154
+msgid "Runtime state reported directly by the Linux OMCI Generic Netlink API through the native ucode binding."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:90
+msgid "SLID / GPON password"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:163
+msgid "Save"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:134
+msgid "Saving writes the object through the existing MIB set RPC and records its origin as local."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/status.js:58
+msgid "Scheduler"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:167
+msgid "Serial number"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/status.js:47
+msgid "Signal detected"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:81
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:169
+msgid "Software image 0 version"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:84
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:170
+msgid "Software image 1 version"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:185
+msgid "TX bytes"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:185
+msgid "TX errors"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:192
+msgid "TX optical power"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:184
+msgid "TX packets"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:12
+msgid "The selected PON device is not running in EPON mode."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:34
+msgid "This kernel API does not yet expose in-kernel OAM profile or authentication configuration."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:98
+msgid "Traffic management option"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/status.js:58
+msgid "Type"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:163
+msgid "UAPI"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:107
+msgid "UNI count"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/status.js:12
+msgid "Unavailable"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:27
+msgid "Unknown"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:57
+msgid "Unspecified"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:187
+msgid "Unsupported requests"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:190
+msgid "Upstream FEC"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:74
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:167
+msgid "Vendor ID"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/status.js:58
+msgid "Wire ID"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/epon.js:27
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:12
+#: htdocs/luci-static/resources/view/xpon/status.js:12
+msgid "Yes"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:56
+#: htdocs/luci-static/resources/view/xpon/config.js:62
+msgid "ZTE"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:96
+msgid "compatible"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/omci/status.js:96
+msgid "mismatch"
+msgstr ""
+
+#: htdocs/luci-static/resources/xpon/mib.js:99
+msgid "unnamed class"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:13
+msgid "xPON configuration"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/status.js:81
+msgid "xPON status"
+msgstr ""
+
+#: root/usr/share/luci/menu.d/luci-app-xpon.json
+msgid "Configuration"
+msgstr ""
+
+#: root/usr/share/luci/menu.d/luci-app-xpon.json
+msgid "MIB"
+msgstr ""
+
+#: root/usr/share/luci/menu.d/luci-app-xpon.json
+msgid "OMCI"
+msgstr ""
+
+#: root/usr/share/luci/menu.d/luci-app-xpon.json
+msgid "Other"
+msgstr ""
+
+#: root/usr/share/luci/menu.d/luci-app-xpon.json
+msgid "Profiles"
+msgstr ""
+
+#: root/usr/share/luci/menu.d/luci-app-xpon.json
+msgid "Status"
+msgstr ""
+
+#: root/usr/share/luci/menu.d/luci-app-xpon.json
+msgid "xPON"
+msgstr ""
+
