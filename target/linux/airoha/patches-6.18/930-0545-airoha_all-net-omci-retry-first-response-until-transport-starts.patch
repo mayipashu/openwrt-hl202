@@ -17,12 +17,12 @@ first request.
 
 Signed-off-by: Operator <operator@localhost>
 ---
- net/omci/agent.c | 17 +++++++++++++++++
+ net/xpon/omci/agent.c | 17 +++++++++++++++++
  1 file changed, 17 insertions(+)
 
-diff --git a/net/omci/agent.c b/net/omci/agent.c
---- a/net/omci/agent.c
-+++ b/net/omci/agent.c
+diff --git a/net/xpon/omci/agent.c b/net/xpon/omci/agent.c
+--- a/net/xpon/omci/agent.c
++++ b/net/xpon/omci/agent.c
 @@ -218,5 +218,6 @@
  #include <linux/errno.h>
  #include <linux/kernel.h>
