@@ -43,7 +43,6 @@ ONU identity.
 +		       sizeof(agent->config.loid_password));
 +	}
  	object = omci_mib_lookup(agent, OMCI_CLASS_ONU2_G, 0);
-
 @@ -1,4 +1,15 @@
  				   sizeof(data));
  	if (ret)
@@ -60,3 +59,4 @@ ONU identity.
 +	if (ret)
 +		return ret;
  	memset(data, 0, sizeof(data));
+
