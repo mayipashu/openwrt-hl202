@@ -1,0 +1,62 @@
+Subject: [PATCH] net: omci: add the CTC LOID authentication ME (class 65530)
+
+OLTs of the China Telecom family authenticate the ONU through the vendor ME
+65530 (0xfffa): the ONU reports the LOID and its password and the OLT writes
+the authentication result back. Without the ME the ONU only presents the
+serial number and such an OLT never provisions it.
+
+Expose the configured LOID and its password in the ME and refresh it with the
+ONU identity.
+
+--- a/net/xpon/omci/me.c
++++ b/net/xpon/omci/me.c
+@@ -1,3 +1,10 @@
+ };
+ 
++static const struct omci_attr_desc omci_ctc_loid_attrs[] = {
++	OMCI_ATTR(15, 0, 4, OMCI_R),
++	OMCI_ATTR(14, 4, 24, OMCI_R),
++	OMCI_ATTR(13, 28, 12, OMCI_R),
++	OMCI_ATTR(12, 40, 1, OMCI_RW),
++};
++
+ #define STANDARD_ACTIONS (OMCI_ME_ACTION_GET | OMCI_ME_ACTION_SET)
+@@ -1,3 +1,7 @@
+ 		    BIT(15), BIT(15), 19, OMCI_CLASS_CATEGORY_VENDOR,
+ 		    OMCI_CLASS_SUPPORT_SHADOW, omci_nokia_65306_attrs),
++	STANDARD_DESC(0xfffa, "CTC LOID authentication", STANDARD_ACTIONS,
++		      OMCI_ME_F_ONU_CREATED, GENMASK(15, 12), GENMASK(15, 12),
++		      41, OMCI_CLASS_CATEGORY_VENDOR,
++		      OMCI_CLASS_SUPPORT_NATIVE, omci_ctc_loid_attrs),
+ };
+--- a/net/xpon/omci/agent.c
++++ b/net/xpon/omci/agent.c
+@@ -1,3 +1,11 @@
+ 	}
+ 
++
++	object = omci_mib_lookup(agent, 0xfffa, 0);
++	if (object) {
++		memcpy(object->data + 4, agent->config.loid,
++		       sizeof(agent->config.loid));
++		memcpy(object->data + 28, agent->config.loid_password,
++		       sizeof(agent->config.loid_password));
++	}
+ 	object = omci_mib_lookup(agent, OMCI_CLASS_ONU2_G, 0);
+
+@@ -1,4 +1,15 @@
+ 				   sizeof(data));
+ 	if (ret)
+ 		return ret;
++	/*
++	 * CTC LOID authentication ME (class 65530): the OLT reads the LOID
++	 * and its password here and writes the authentication result back.
++	 */
++	memset(data, 0, sizeof(data));
++	memcpy(data + 4, agent->config.loid, sizeof(agent->config.loid));
++	memcpy(data + 28, agent->config.loid_password,
++	       sizeof(agent->config.loid_password));
++	ret = omci_mib_add_default(agent, 0xfffa, 0, data, sizeof(data));
++	if (ret)
++		return ret;
+ 	memset(data, 0, sizeof(data));
