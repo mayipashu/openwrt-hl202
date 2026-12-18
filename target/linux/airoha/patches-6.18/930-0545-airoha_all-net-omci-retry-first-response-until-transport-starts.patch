@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Operator <operator@localhost>
+Date: Fri, 19 Dec 2026 05:35:00 +0800
+Subject: [PATCH] net: omci: retry the first agent response until the transport starts
+
+The OLT sends its first OMCI request (LOID authentication through the CTC
+ME 65530 or the standard ONU-G ME 256) immediately after the ONU reaches
+O5. The Airoha GPON transport sets odev->started a few milliseconds
+later, so omci_device_xmit() returns -ENETDOWN and the authentication
+response is dropped. The OLT then times out and rejects the ONU even
+though the MIB is correct.
+
+Retry omci_device_xmit() for a short bounded period when the transport is
+not started or the channel is not connected yet. This makes both the
+generic CTC ME 65530 and the ONU-G 256 LOID authentication work on the
+first request.
+
+Signed-off-by: Operator <operator@localhost>
+---
+ net/omci/agent.c | 17 +++++++++++++++++
+ 1 file changed, 17 insertions(+)
+
+diff --git a/net/omci/agent.c b/net/omci/agent.c
+--- a/net/omci/agent.c
++++ b/net/omci/agent.c
+@@ -218,5 +218,6 @@
+ #include <linux/errno.h>
+ #include <linux/kernel.h>
++#include <linux/delay.h>
+ #include <linux/slab.h>
+ #include <linux/string.h>
+ #include <linux/unaligned.h>
+@@ -3000,5 +3001,15 @@
+ 	omci_agent_log_wire(odev, "TX", response, response_len);
+ 	ret = omci_device_xmit(odev, response, response_len);
++	if (ret == -ENETDOWN || ret == -ENOTCONN) {
++		unsigned int retry;
++
++		for (retry = 0; retry < 40; retry++) {
++			msleep(5);
++			ret = omci_device_xmit(odev, response, response_len);
++			if (!ret || (ret != -ENETDOWN && ret != -ENOTCONN))
++				break;
++		}
++	}
+ 	if (!ret) {
+ 		atomic64_inc(&agent->responses);
+ 		if (!duplicate && !fake && !unsupported) {
