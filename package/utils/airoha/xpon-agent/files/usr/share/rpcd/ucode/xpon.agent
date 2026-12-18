@@ -45,6 +45,8 @@ const config_specs = [
 	{ key: 17, name: 'software-version-0', option: 'software_version_0', scalar: false },
 	{ key: 18, name: 'software-version-1', option: 'software_version_1', scalar: false },
 	{ key: 19, name: 'agent-reboot', option: 'reboot', scalar: true },
+	{ key: 20, name: 'loid', option: 'loid', scalar: false },
+	{ key: 21, name: 'loid-password', option: 'loid_password', scalar: false, secret: true },
 ];
 
 const profile_values = {

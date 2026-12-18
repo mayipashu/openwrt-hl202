@@ -175,7 +175,7 @@ msgstr ""
 msgid "Data"
 msgstr ""
 
-#: htdocs/luci-static/resources/view/xpon/config.js:96
+#: htdocs/luci-static/resources/view/xpon/config.js:105
 msgid "Decimal or hexadecimal byte value. Leave empty to retain the current kernel value."
 msgstr ""
 
@@ -375,8 +375,16 @@ msgstr ""
 msgid "Inventory"
 msgstr ""
 
-#: htdocs/luci-static/resources/view/xpon/config.js:102
+#: htdocs/luci-static/resources/view/xpon/config.js:111
 msgid "Keep kernel value"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:94
+msgid "LOID"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:98
+msgid "LOID password"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/xpon/config.js:21
@@ -401,6 +409,14 @@ msgstr ""
 
 #: htdocs/luci-static/resources/view/xpon/epon.js:45
 msgid "Local links"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:96
+msgid "Logical ONU ID reported in ONU-G attribute 10. Used by OLTs that authenticate the ONU by LOID."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/xpon/config.js:101
+msgid "Logical password reported in ONU-G attribute 11."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/xpon/status.js:48
@@ -524,7 +540,7 @@ msgstr ""
 msgid "OLT version"
 msgstr ""
 
-#: htdocs/luci-static/resources/view/xpon/config.js:94
+#: htdocs/luci-static/resources/view/xpon/config.js:103
 #: htdocs/luci-static/resources/view/xpon/omci/status.js:171
 msgid "OMCC version"
 msgstr ""
@@ -564,7 +580,7 @@ msgstr ""
 msgid "ONU inventory, identity and management managed entities."
 msgstr ""
 
-#: htdocs/luci-static/resources/view/xpon/config.js:101
+#: htdocs/luci-static/resources/view/xpon/config.js:110
 #: htdocs/luci-static/resources/view/xpon/omci/status.js:166
 #: htdocs/luci-static/resources/view/xpon/status.js:49
 msgid "ONU type"
@@ -731,7 +747,7 @@ msgstr ""
 msgid "This kernel API does not yet expose in-kernel OAM profile or authentication configuration."
 msgstr ""
 
-#: htdocs/luci-static/resources/view/xpon/config.js:98
+#: htdocs/luci-static/resources/view/xpon/config.js:107
 msgid "Traffic management option"
 msgstr ""
 
@@ -743,7 +759,7 @@ msgstr ""
 msgid "UAPI"
 msgstr ""
 
-#: htdocs/luci-static/resources/view/xpon/config.js:107
+#: htdocs/luci-static/resources/view/xpon/config.js:116
 msgid "UNI count"
 msgstr ""
 

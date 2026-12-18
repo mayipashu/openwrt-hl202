@@ -182,7 +182,7 @@ msgstr "DASAN"
 msgid "Data"
 msgstr "数据"
 
-#: htdocs/luci-static/resources/view/xpon/config.js:96
+#: htdocs/luci-static/resources/view/xpon/config.js:105
 msgid "Decimal or hexadecimal byte value. Leave empty to retain the current kernel value."
 msgstr "十进制或十六进制字节值。留空则保持内核当前值。"
 
@@ -382,9 +382,17 @@ msgstr "类、实体、掩码或属性数据无效。数据最多 64 字节十�
 msgid "Inventory"
 msgstr "清单"
 
-#: htdocs/luci-static/resources/view/xpon/config.js:102
+#: htdocs/luci-static/resources/view/xpon/config.js:111
 msgid "Keep kernel value"
 msgstr "保持内核值"
+
+#: htdocs/luci-static/resources/view/xpon/config.js:94
+msgid "LOID"
+msgstr "LOID"
+
+#: htdocs/luci-static/resources/view/xpon/config.js:98
+msgid "LOID password"
+msgstr "LOID 密码"
 
 #: htdocs/luci-static/resources/view/xpon/config.js:21
 msgid "Leave empty only when one xPON device is present. The interface index is resolved at runtime."
@@ -409,6 +417,14 @@ msgstr "本地链路 ID"
 #: htdocs/luci-static/resources/view/xpon/epon.js:45
 msgid "Local links"
 msgstr "本地链路"
+
+#: htdocs/luci-static/resources/view/xpon/config.js:96
+msgid "Logical ONU ID reported in ONU-G attribute 10. Used by OLTs that authenticate the ONU by LOID."
+msgstr "在 ONU-G 属性 10 中上报的逻辑 ONU ID。供按 LOID 认证 ONU 的 OLT 使用。"
+
+#: htdocs/luci-static/resources/view/xpon/config.js:101
+msgid "Logical password reported in ONU-G attribute 11."
+msgstr "在 ONU-G 属性 11 中上报的逻辑密码。"
 
 #: htdocs/luci-static/resources/view/xpon/status.js:48
 msgid "Loss of signal"
@@ -531,7 +547,7 @@ msgstr "OLT 厂商 ID"
 msgid "OLT version"
 msgstr "OLT 版本"
 
-#: htdocs/luci-static/resources/view/xpon/config.js:94
+#: htdocs/luci-static/resources/view/xpon/config.js:103
 #: htdocs/luci-static/resources/view/xpon/omci/status.js:171
 msgid "OMCC version"
 msgstr "OMCC 版本"
@@ -571,7 +587,7 @@ msgstr "ONU 身份"
 msgid "ONU inventory, identity and management managed entities."
 msgstr "ONU 清单、身份与管理相关的受管实体。"
 
-#: htdocs/luci-static/resources/view/xpon/config.js:101
+#: htdocs/luci-static/resources/view/xpon/config.js:110
 #: htdocs/luci-static/resources/view/xpon/omci/status.js:166
 #: htdocs/luci-static/resources/view/xpon/status.js:49
 msgid "ONU type"
@@ -738,7 +754,7 @@ msgstr "所选的 PON 设备当前不在 EPON 模式运行。"
 msgid "This kernel API does not yet expose in-kernel OAM profile or authentication configuration."
 msgstr "此内核 API 尚未暴露内核态 OAM 配置档或认证配置。"
 
-#: htdocs/luci-static/resources/view/xpon/config.js:98
+#: htdocs/luci-static/resources/view/xpon/config.js:107
 msgid "Traffic management option"
 msgstr "流量管理选项"
 
@@ -750,7 +766,7 @@ msgstr "类型"
 msgid "UAPI"
 msgstr "UAPI"
 
-#: htdocs/luci-static/resources/view/xpon/config.js:107
+#: htdocs/luci-static/resources/view/xpon/config.js:116
 msgid "UNI count"
 msgstr "UNI 数量"
 

@@ -91,6 +91,15 @@ return view.extend({
 		o.password = true;
 		o.datatype = 'maxlength(32)';
 
+		o = s.option(form.Value, 'loid', _('LOID'));
+		o.datatype = 'maxlength(24)';
+		o.description = _('Logical ONU ID reported in ONU-G attribute 10. Used by OLTs that authenticate the ONU by LOID.');
+
+		o = s.option(form.Value, 'loid_password', _('LOID password'));
+		o.password = true;
+		o.datatype = 'maxlength(12)';
+		o.description = _('Logical password reported in ONU-G attribute 11.');
+
 		o = s.option(form.Value, 'omcc_version', _('OMCC version'));
 		o.placeholder = '0xA1';
 		o.description = _('Decimal or hexadecimal byte value. Leave empty to retain the current kernel value.');
